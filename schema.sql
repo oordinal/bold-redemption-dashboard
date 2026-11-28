@@ -121,6 +121,22 @@ CREATE TABLE IF NOT EXISTS trove_ops (
 );
 CREATE INDEX IF NOT EXISTS idx_trove_ops_trove ON trove_ops(branch, trove_id);
 
+-- Liquidations (troveops.js), from each TroveManager's Liquidation events: how much of the liquidated debt the Stability Pool absorbed
+-- (that BOLD is burned) and how much was redistributed to the branch's other troves (debt moved, not removed). One row per event; a
+-- liquidation transaction may liquidate several troves under one event.
+CREATE TABLE IF NOT EXISTS liquidations (
+    tx_hash TEXT NOT NULL,
+    log_index INTEGER NOT NULL,
+    block INTEGER NOT NULL,
+    timestamp INTEGER NOT NULL,      -- ms since epoch
+    branch TEXT NOT NULL,            -- collateral symbol, as in trove_ops
+    debt_offset_sp REAL NOT NULL,    -- BOLD debt cancelled against the Stability Pool
+    debt_redistributed REAL NOT NULL,-- BOLD debt moved to the branch's other troves
+    coll_sent_sp REAL NOT NULL,      -- collateral sent to the Stability Pool
+    coll_redistributed REAL NOT NULL,
+    PRIMARY KEY (tx_hash, log_index)
+);
+
 -- BOLD bought from the four BOLD/USDC pools (poolvolume.js), from their events: every swap that bought BOLD (kind 'swap'; swaps
 -- selling BOLD into a pool are not stored), and Curve's liquidity events ('add', 'remove': RemoveLiquidityOne) for purchases made by
 -- adding USDC and taking out BOLD in one transaction. BOLD is token 0 in all four pools. The export sums them per pool and UTC day.

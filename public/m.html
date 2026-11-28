@@ -104,6 +104,11 @@
         /* the header is part of the page (no line, no band of its own); once the page scrolls, a quiet blur keeps the logo readable */
         #top { background: transparent; transition: background .3s; }
         #top.scrolled { background: rgba(7,9,13,.55); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); }
+        /* Branches, BOLD debt and supply reduction: headline figures and small titles */
+            .bhead { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 30px; }
+        .bhead .bk, #spSplit .bk, #spTitle .bk { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+        .bhead .bv { font-size: 22px; font-weight: 600; margin-top: 4px; } .bhead .bu { font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; color: var(--muted); } .bhead .bs, #spSplit .bs, #spTitle .bs { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+        @media (max-width: 480px) { .bhead { grid-template-columns: 1fr 1fr; row-gap: 18px; } .bhead .bv { font-size: 20px; } }
         .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
         input::placeholder { color: #6c6b66; }
         /* the menu: a bar across the bottom edge; a short lit line slides along its top edge to the tab shown */
@@ -196,6 +201,12 @@
             <div id="troveOut"></div>
             <div id="troveStats" class="tiles grid grid-cols-2 gap-3"></div>
             <div class="card">
+                <div class="h2">Batch Manager Monitor</div>
+                <p class="text-[12px] mt-1" style="color: var(--muted)">Batch managers set one rate for all the troves in their batch. Score out of 100 over 90 days. Tap one for its details.</p>
+                <div id="managers" class="mt-2"></div>
+                <button id="mgrMore" class="tap block hidden mx-auto mt-3 px-4 py-2 text-[14px] font-medium" style="color: #8bb8f0"></button>
+            </div>
+            <div class="card">
                 <div class="h2">Next in the redemption queue</div>
                 <p class="text-[12px] mt-1" style="color: var(--muted)">The troves a redemption on the branch reaches first, lowest rate first. Tap one for its details.</p>
                 <div id="queueBranch" class="flex gap-2 mt-3"></div>
@@ -231,11 +242,21 @@
                 <div id="btLegend" class="flex flex-wrap gap-x-4 gap-y-1 text-[12px] mt-2" style="color: var(--ink-2)"></div>
             </div>
             <div id="branchCards" class="space-y-4"></div>
-            <div class="card">
-                <div class="h2">Batch Manager Monitor</div>
-                <p class="text-[12px] mt-1" style="color: var(--muted)">Batch managers set one rate for all the troves in their batch. Score out of 100 over 90 days. Tap one for its details.</p>
-                <div id="managers" class="mt-2"></div>
-            </div>
+            <!-- BOLD debt and supply reduction: the debt bridge (mobile.json's supply) -->
+    <div class="card" id="spCard">
+        <div class="h2">BOLD debt and supply reduction</div>
+        <p class="text-[12px] mt-1" style="color: var(--muted)">How much the BOLD debt, and with it the circulating supply, fell over the period, and how much of that came from redemptions, repayments and liquidations once new borrowing, including re-borrowing by redeemed troves, is taken into account.</p>
+        <div id="spPeriod" class="seg3 mt-3 w-[80%]"></div>
+        <div>
+            <div id="spBranch" class="seg3 mt-2"></div>
+            <div id="spHead" class="bhead" style="margin-top: 38px"></div>
+            <div id="spSplit" class="mt-6" style="color: var(--ink-2)"></div>
+            <div id="spTitle" class="mt-10" style="color: var(--ink-2)"></div>
+            <div id="spHint" hidden class="rounded-xl p-3 mt-2 text-[12px] leading-relaxed" style="background: rgba(255,255,255,.04); color: var(--ink-2)">Each row is one movement: up from the running total for what adds BOLD, down for what removes it. Debt follows BOLD in circulation closely. Interest and fees are the rest of the change (interest paid to the Stability Pools, upfront fees, including those of batch managers' rate changes). Borrowing is counted once a transaction is over: borrowing repaid in the same transaction counts 0.</div>
+            <div class="relative h-[300px] mt-3"><canvas id="spChart"></canvas></div>
+            <div id="spLegend" class="grid grid-cols-2 gap-x-3 gap-y-1.5 mt-3 text-[11.5px]" style="color: var(--ink-2)"></div>
+        </div>
+    </div>
         </section>
     </main>
 
@@ -331,7 +352,7 @@
             placeGlow(); history.replaceState(null, '', view === 'home' ? location.pathname : `#${view}`); scrollTo({ top: 0 });
             if (view === 'trove') renderTroves();
             if (view === 'redemptions') periodSwitch();
-            if (view === 'branches') renderTrends();
+            if (view === 'branches') { renderTrends(); renderSupply(); }
             if (view === 'home') { findSwitch('home'); demoStart(); } else demoStop();
         }
         document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
@@ -640,6 +661,148 @@
                 <div class="flex justify-between text-[11px] mt-1.5" style="color: var(--muted)"><span>critical below ${fmt(b.ccr, 0)}%</span><span>each trove above ${fmt(b.mcr, 0)}%</span></div>
                 <p data-hint-body hidden class="rounded-xl p-3 mt-2 text-[12px] leading-relaxed" style="background: rgba(255,255,255,.04); color: var(--ink-2)">Liquity's thresholds for ${n}: every trove must stay above ${fmt(b.mcr, 0)}% (minimum ratio), below which it can be liquidated. If the branch as a whole falls below ${fmt(b.ccr, 0)}% (critical ratio), operations that would lower it further are restricted; below ${fmt(b.scr, 0)}% (shutdown ratio), the branch can be shut down.</p></div>`;
         }
+
+        // ---- Branches: BOLD debt and supply reduction (the debt bridge). From mobile.json's supply: each branch's debt at the start of the
+        // period and now, and the flows in between (mobile.js, queries.debtFlows). Kept in its own scope, apart from the page's names
+        const renderSupply = (() => {
+        const RED = '#fb7185', BLUE = '#3987e5';
+        // ---------------------------------------------------------------- 2. What added BOLD and what removed it
+        // One set of components for both views. Minted (adds debt, and BOLD): borrowing re-borrowed by the troves redeemed, other new
+        // borrowing, interest and fees (the rest of the change in debt). Burned (removes debt, and BOLD): redemptions, repayments by troves
+        // that stay open, repayments of troves closed, liquidations. Borrowing and repayments netted per transaction and trove (borrowing
+        // repaid in the same transaction counts 0). Colours checked for colour-blind readability within each group (target 8: mint 12, burn 9)
+        const YEL = '#e8c547', VIO = '#b9a4ff';
+        const MINT = [['reborrowed', 'Re-borrowed by the troves redeemed', 'Re-borrowed', BLUE], ['other', 'Other new borrowing', 'Other borrowing', YEL], ['interest', 'Interest and fees', 'Interest, fees', VIO]];
+        const BURN = [['redeemed', 'Redeemed', 'Redeemed', RED], ['repaidPartial', 'Repaid, trove still open', 'Repaid (open)', '#c3c2b7'], ['repaidFull', 'Repaid, trove closed', 'Repaid (closed)', '#5b6472'], ['liquidated', 'Liquidated', 'Liquidated', '#a16207']];
+        // the names in legends (the ring's list, the phone bridge's legend)
+        const legendName = (k, long) => k === 'reborrowed' ? 'Re-borrowed' : long;
+        const sumOf = (x, parts) => parts.reduce((a, [k]) => a + x[k], 0);
+        function bridgeOf(period, branch) {
+            const keys = ['start', 'end', 'redistributed', ...MINT.map(m => m[0]), ...BURN.map(b => b[0])];
+            const sum = k => Object.values(M.supply).reduce((a, b) => a + (b[period]?.[k] || 0), 0);
+            return branch === 'all' ? Object.fromEntries(keys.map(k => [k, sum(k)])) : M.supply[branch][period];
+        }
+        const tipStyle = { backgroundColor: '#11151c', borderColor: 'rgba(255,255,255,.12)', borderWidth: 1, padding: 10, titleColor: '#f0efec', bodyColor: '#c3c2b7' };
+        const SWATCH = 'display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px;';
+        const sq = c => `<span class="mr-1" style="${SWATCH} background: ${c}"></span>`;
+        // a diagonal hatch, for the debt that went away
+        function hatch(ctx, color = 'rgba(255,255,255,.42)') {
+            const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d');
+            g.strokeStyle = color; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-2, 10); g.lineTo(10, -2); g.moveTo(-2, 2); g.lineTo(2, -2); g.moveTo(6, 10); g.lineTo(10, 6); g.stroke();
+            return ctx.createPattern(c, 'repeat');
+        }
+
+        // ---- 2b. Supply bridge: the debt at the start, each movement as a labelled row (up for what adds BOLD, down for what removes it),
+        // the debt now, with the change since the start hatched next to it
+        const bridgeLabels = { id: 'bridgeLabels', afterDatasetsDraw(c) {
+            const ctx = c.ctx, ds = c.data.datasets[0], fs = c.options.compactLayout ? 10.5 : 11; ctx.save(); ctx.textBaseline = 'middle';
+            const metas = c.getDatasetMeta(0).data, chg = c.getDatasetMeta(1).data;
+            metas.forEach((bar, k) => { const s = ds.steps[k];
+                ctx.font = `500 ${fs}px "JetBrains Mono", monospace`; ctx.fillStyle = '#c3c2b7'; ctx.textAlign = 'left';
+                if (s.k !== 'end') { ctx.fillText(`${s.sign > 0 ? '+' : s.sign < 0 ? '−' : ''}${compact(s.v)}`, Math.max(bar.x, bar.base) + 6, bar.y); return; }
+                // the debt now inside its bar; the change after the hatched part
+                const h = chg[k], d = ds.change;
+                ctx.fillStyle = '#f0efec'; ctx.textAlign = 'right'; ctx.font = `600 ${fs}px "JetBrains Mono", monospace`; ctx.fillText(compact(s.v), bar.x - 6, bar.y);
+                ctx.fillStyle = '#c3c2b7'; ctx.textAlign = 'left'; ctx.font = `500 ${fs}px "JetBrains Mono", monospace`;
+                ctx.fillText(`${d < 0 ? '−' : '+'}${compact(Math.abs(d))}`, Math.max(h.x, h.base, bar.x) + 6, bar.y); });
+            ctx.restore(); } };
+        // beside the bar, not over it: to the left of where it starts, or after its end when there is no room on the left
+        // (the side that fits the tooltip's measured width; the wider side if neither does)
+        Chart.Tooltip.positioners.besideBar = function (items) {
+            if (!items.length) return false;
+            const c = this.chart, el = items[0].element, left = Math.min(el.x, el.base);
+            // the row's far end, over every bar in it (the debt now and its hatched change share the last row)
+            const right = Math.max(...c.data.datasets.map((d, i) => { const b = c.getDatasetMeta(i).data[items[0].index]; return d.data[items[0].index] == null || !b ? -Infinity : Math.max(b.x, b.base); }));
+            const ctx = c.ctx; ctx.save(); ctx.font = '12px Inter, sans-serif';
+            const w = Math.max(...(c.$tipLines?.(items[0].datasetIndex, items[0].index) || ['']).map(t => ctx.measureText(t).width)) + 42; ctx.restore();
+            const roomL = left - 2, roomR = c.width - right - 2;
+            // the last row (debt now and its hatched change) has the bar of the debt now on its left: the right side first
+            const lastRow = items[0].index === c.data.labels.length - 1, fitsR = roomR >= w + 6;
+            return !(lastRow && fitsR) && (roomL >= w + 6 || (!fitsR && roomL > roomR)) ? { x: left - 6, y: el.y, xAlign: 'right', yAlign: 'center' } : { x: right + 6, y: el.y, xAlign: 'left', yAlign: 'center' };
+        };
+        function bridge(canvas, headEl, period, branch, compactLayout, legendEl) {
+            const x = bridgeOf(period, branch), days = { d7: 7, d30: 30, d90: 90, d180: 180 }[period];
+            const all = [['start', `Debt ${days} days ago`, 'rgba(255,255,255,.28)', 0], ...MINT.map(([k, l, s, c]) => [k, `+ ${compactLayout ? s : l}`, c, 1]),
+                ...BURN.map(([k, l, s, c]) => [k, `− ${compactLayout ? s : l}`, c, -1]), ['end', 'Debt now', 'rgba(255,255,255,.28)', 0]];
+            let run = 0; const steps = all.filter(([k]) => k === 'start' || k === 'end' || Math.round(x[k]) !== 0).map(([k, label, color, sign]) => {
+                const v = x[k], range = sign === 0 ? [0, v] : sign > 0 ? [run, run + v] : [run - v, run]; run = sign === 0 ? v : run + sign * v; return { k, label, color, sign, v, range }; });
+            // three figures that add up: the net change, its two sides (minted and burned), and how much of the BOLD redeemed the same troves
+            // borrowed back
+            const minted = sumOf(x, MINT), burned = sumOf(x, BURN), change = x.end - x.start, redNet = x.redeemed - x.reborrowed, others = change + redNet;
+            headEl.innerHTML = [['Net change in debt', `${change >= 0 ? '+' : '−'}${compact(Math.abs(change))}`, `in ${days} days`],
+                ['Debt reduction', `${change > 0 ? '−' : ''}${fmt(Math.abs(change / x.start * 100), 1)}%`, `in ${days} days`],
+                ['Redemptions\' net effect', `${redNet > 0 ? '−' : '+'}${fmt(Math.abs(redNet / x.start * 100), 1)}%`,
+                    `${compact(Math.abs(redNet))} net of re-borrowing, on the debt ${days} days ago (${compact(x.start)})`],
+                ['Borrowed back', `${fmt(x.redeemed ? x.reborrowed / x.redeemed * 100 : 0, 0)}%`, `${compact(x.reborrowed)} re-borrowed of ${compact(x.redeemed)} redeemed, by the same troves`]]
+                .map(([l, v, s]) => `<div><div class="bk">${l}</div><div class="bv mono">${v}</div><div class="bs">${s}</div></div>`).join('');
+            // the phone tooltip's two lines: the step's short name, and what it adds or removes
+            const shortName = { start: `Debt ${days} days ago`, end: 'Debt now', ...Object.fromEntries([...MINT, ...BURN].map(([k, , short]) => [k, short])) };
+            const tipLines = (ds, k) => ds === 1 ? ['Change', `${change < 0 ? '−' : '+'}${compact(Math.abs(change))} BOLD`]
+                : [shortName[steps[k].k], `${steps[k].sign > 0 ? 'Adds ' : steps[k].sign < 0 ? 'Removes ' : ''}${compact(steps[k].v)} BOLD`];
+            // how much of the reduction of the starting debt came from redemptions, repayments and liquidations: one bar, the three shares of
+            // their combined net reduction (100%); the legend gives each one's effect on the starting debt. Redemptions net of re-borrowing,
+            // repayments (open and closed troves) net of other new borrowing, liquidations. A part that added debt instead has no share in the bar
+            const splitEl = document.getElementById('spSplit');
+            if (splitEl) {
+                const P = v => v / x.start * 100;
+                const parts = [['Redemptions', P(-(x.redeemed - x.reborrowed)), RED], ['Repayments', P(-(x.repaidPartial + x.repaidFull - x.other)), '#c3c2b7'], ['Liquidations', P(-x.liquidated), '#a16207']];
+                const both = parts.reduce((a, [, v]) => a + Math.max(-v, 0), 0), share = v => both ? Math.max(-v, 0) / both * 100 : 0;
+                const eff = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v), 1)}%`, net = P(change), rest = P(x.interest);
+                const seg = (w, c, label) => w > 0 ? `<div class="flex items-center justify-center text-[11px] font-semibold mono" style="width: ${w}%; min-width: 2px; background: ${c}; color: #0d1118">${w >= 12 ? label : ''}</div>` : '';
+                splitEl.innerHTML = `<div class="bk">Reduction of the debt, last ${days} days</div>
+                    ${both ? `<div class="flex rounded-full overflow-hidden mt-2.5" style="height: 18px; gap: 2px">${parts.map(([, v, c]) => seg(share(v), c, `${fmt(share(v), 0)}%`)).join('')}</div>`
+                           : `<div class="mt-2 text-[12px]" style="color: var(--muted)">Neither redemptions, repayments nor liquidations reduced the debt in this period.</div>`}
+                    <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 mt-2 text-[12px]">${parts.map(([n, v, c]) => `<span class="inline-flex items-center gap-1.5">${sq(c)}<span>${n} <b class="mono text-white">${eff(v)}</b>${v > 0 ? ' <span style="color: var(--muted)">(added to the debt)</span>' : ''}</span></span>`).join('')}</div>
+                    <div class="bs mt-1.5">Net reduction effect on the debt in the last ${days} days (initially ${compact(x.start)}): redemptions net of re-borrowing, repayments of open and closed troves net of other new borrowing, and liquidations.
+                        With interest and fees (${eff(rest)}), the debt changed by ${eff(net)}.${x.redistributed >= 1 ? ` Liquidations: ${compact(x.liquidated)} absorbed by the Stability Pools (counted), ${compact(x.redistributed)} redistributed to other troves (moved, not removed).` : ''}</div>`;
+            }
+            const titleEl = document.getElementById('spTitle');
+            const hintEl = document.getElementById('spHint');
+            if (titleEl) titleEl.innerHTML = `<div class="bk flex items-center gap-2">From the debt ${days} days ago to the debt now${hintEl ? `<button type="button" aria-label="How to read this chart" aria-expanded="${!hintEl.hidden}" onclick="const h = document.getElementById('spHint'); h.hidden = !h.hidden; this.setAttribute('aria-expanded', !h.hidden)"
+                    class="inline-grid place-items-center w-5 h-5 rounded-full text-[11px] font-semibold normal-case" style="background: rgba(255,255,255,.08); color: var(--ink-2); letter-spacing: 0">i</button>` : ''}</div>
+                <div class="bs mt-1">Each bar adds (+) or removes (−) BOLD along the way</div>`;
+            Chart.getChart(canvas)?.destroy();
+            const ctx = canvas.getContext('2d');
+            new Chart(canvas, { type: 'bar',
+                data: { labels: steps.map(s => s.label), datasets: [
+                    { data: steps.map(s => s.range), steps, change, backgroundColor: steps.map(s => s.color), borderRadius: 3, borderSkipped: false, barPercentage: .78, categoryPercentage: .9, grouped: false },
+                    // the change since the start, hatched on the last row: from the debt now to the debt at the start
+                    { data: steps.map(s => s.k === 'end' ? [Math.min(x.start, x.end), Math.max(x.start, x.end)] : null), backgroundColor: hatch(ctx), borderColor: 'rgba(255,255,255,.35)', borderWidth: 1,
+                      borderRadius: 3, borderSkipped: false, barPercentage: .78, categoryPercentage: .9, grouped: false, label: 'change' }] },
+                options: { indexAxis: 'y', maintainAspectRatio: false, animation: false, compactLayout, layout: { padding: { right: compactLayout ? 52 : 64 } },
+                    plugins: { legend: { display: false }, tooltip: { ...tipStyle, filter: i => i.raw != null,
+                        ...(compactLayout ? { position: 'besideBar', displayColors: true, usePointStyle: true, boxPadding: 4,
+                            callbacks: { title: () => '', labelPointStyle: () => ({ pointStyle: 'circle', rotation: 0 }),
+                                labelColor: i => { const col = i.datasetIndex === 1 ? 'rgba(255,255,255,.6)' : steps[i.dataIndex].color; return { borderColor: col, backgroundColor: col }; },
+                                label: i => ` ${tipLines(i.datasetIndex, i.dataIndex)[0]}`, afterLabel: i => `   ${tipLines(i.datasetIndex, i.dataIndex)[1]}` } }
+                          : { displayColors: false, callbacks: { label: i => { if (i.datasetIndex === 1) return ` ${change < 0 ? 'Reduced' : 'Increased'} by ${compact(Math.abs(change))} BOLD since the start`; const s = steps[i.dataIndex]; return ` ${s.sign > 0 ? 'Adds ' : s.sign < 0 ? 'Removes ' : ''}${compact(s.v)} BOLD`; } } }) } },
+                    scales: { x: { beginAtZero: true, grid: { color: '#1f242c' }, border: { display: false }, ticks: { color: '#898781', maxTicksLimit: compactLayout ? 4 : 6, font: { size: 10 }, callback: v => compact(v) } },
+                              y: { grid: { display: false }, ticks: { display: !legendEl, color: '#c3c2b7', font: { size: compactLayout ? 11 : 12 } } } } },
+                plugins: [bridgeLabels] });
+            Chart.getChart(canvas).$tipLines = tipLines;
+            if (legendEl) {
+                const name = { start: `Debt ${days} days ago`, end: 'Debt now', ...Object.fromEntries([...MINT, ...BURN].map(([k, long]) => [k, legendName(k, long)])) };
+                const sw = (bg, extra = '') => `<span style="${SWATCH} background: ${bg};${extra}"></span>`;
+                const all = [['start', 'rgba(255,255,255,.28)'], ...MINT.map(([k, , , c]) => [k, c]), ...BURN.map(([k, , , c]) => [k, c]), ['end', 'rgba(255,255,255,.28)']];
+                legendEl.innerHTML = all.map(([k, c]) => `<div class="flex items-center gap-2">${sw(c)}<span>${name[k]}</span></div>`).join('')
+                    + `<div class="flex items-center gap-2">${sw('repeating-linear-gradient(135deg, rgba(255,255,255,.5) 0 1.5px, transparent 1.5px 4px)', ' box-shadow: inset 0 0 0 1px rgba(255,255,255,.35);')}<span>Change since ${days} days ago</span></div>`;
+                // down the first column, then the second: the same order as the bars
+                legendEl.style.gridAutoFlow = 'column'; legendEl.style.gridTemplateRows = `repeat(${Math.ceil((all.length + 1) / 2)}, auto)`;
+            }
+        }
+        let spPeriod = 'd30', spBranch = 'all';
+        function render() {
+            if (!M.supply) { $('spCard').hidden = true; return; }      // data written before the bridge was added
+            const has180 = Object.values(M.supply).every(b => b.d180);
+            segSwitch($('spPeriod'), [['d7', '7D'], ['d30', '30D'], ['d90', '90D'], ...(has180 ? [['d180', '180D']] : [])], spPeriod, 'spp');
+            segSwitch($('spBranch'), [['all', 'All'], ['WETH', 'WETH'], ['wstETH', 'wstETH'], ['rETH', 'rETH']], spBranch, 'spb');
+            bridge($('spChart'), $('spHead'), spPeriod, spBranch, true, $('spLegend'));
+        }
+        document.addEventListener('click', e => { const a = e.target.closest('[data-spp]'), b = e.target.closest('[data-spb]');
+            if (a) { spPeriod = a.dataset.spp; render(); } if (b) { spBranch = b.dataset.spb; render(); } });
+        return render;
+        })();
+
         function renderBranches() {
             const top = Math.max(...Object.values(M.branches).map(x => Math.max((x.ccr || 150) * 2, (x.tcr || 0) * 1.1)));
             $('branchCards').innerHTML = Object.entries(M.branches).map(([n, b], i) => {
@@ -651,12 +814,21 @@
                 <div class="mt-3"><div class="flex justify-between text-[12px]" style="color: var(--muted)"><span>Stability Pool covers</span><span class="mono">${fmt(cov, 0)}% of debt</span></div>
                     <div class="bar mt-1.5"><span style="width:${Math.min(cov, 100)}%; background:${BT_COLORS[n]}"></span></div></div>${ratioRow(n, b, top)}</div>`;
             }).join('');
-            $('managers').innerHTML = M.monitor.managers.map((m, i) => `<button data-mgr="${i}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0 -mx-1 px-1 rounded-xl">
+            renderManagers();
+        }
+        // Batch Manager Monitor (Troves tab): the managers with a score (at least 50K BOLD average debt over 90 days), all on request
+        let mgrAll = false;
+        function renderManagers() {
+            const rows = M.monitor.managers.map((m, i) => [m, i]), scored = rows.filter(([m]) => m.score?.total != null), shown = mgrAll ? rows : scored;
+            $('managers').innerHTML = shown.map(([m, i]) => `<button data-mgr="${i}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0 -mx-1 px-1 rounded-xl">
                 ${icon(m.br, 'w-7 h-7')}
                 <div class="flex-1 min-w-0"><div class="text-[15px] font-medium truncate">${esc(m.op)}</div>
                     <div class="text-[12px] truncate" style="color: var(--ink-2)">${esc(m.st || 'batch manager')} · <span class="mono">${pct(m.rate)}</span> · <span class="mono">${compact(m.debt)}</span></div>
                     ${M.managers.find(x => x.addr === m.addr)?.busy ? `<div class="mt-1">${busyTag}</div>` : ''}</div>
                 ${scoreRing(m.score?.total ?? null)}</button>`).join('');
+            const rest = rows.length - scored.length;
+            $('mgrMore').classList.toggle('hidden', !rest);
+            $('mgrMore').innerText = mgrAll ? 'Show managers with a score only' : `Show all managers (${fmt(rest)} more)`;
         }
 
         // Sheets: a redemption or a batch manager, sliding up; drag the handle down or tap outside to close
@@ -802,6 +974,7 @@
                         y: { beginAtZero: true, grid: { color: '#1f242c' }, border: { display: false }, ticks: { color: '#898781', maxTicksLimit: 5, font: { size: 10 }, callback: v => v + '%' } } } } });
         }
         document.addEventListener('click', e => { const b = e.target.closest('[data-mgr]'); if (b) openManager(+b.dataset.mgr); });
+        $('mgrMore').addEventListener('click', () => { mgrAll = !mgrAll; renderManagers(); });
 
 
         // Branch trends (as on the desktop, simplified): pool coverage, share of each redemption or average rate per branch, over 7, 30 or 90 days
@@ -1153,7 +1326,7 @@
                 const q = new URLSearchParams(location.search), h = location.hash; q.set('desktop', '1');
                 location.replace(`/${h === '#redemptions' ? 'redemptions' : h === '#trove' ? 'troves' : ''}?${q}`); return;
             }
-            renderHome(); findSwitch('home'); renderRedemptions(); renderBranches(); renderTrends(); placeGlow(); fadeIn($('v-home'));
+            renderHome(); findSwitch('home'); renderRedemptions(); renderBranches(); renderTrends(); renderSupply(); placeGlow(); fadeIn($('v-home'));
             const params = new URLSearchParams(location.search), v = location.hash.slice(1), trove = params.get('trove'), tx = (params.get('tx') || '').toLowerCase(), q = params.get('q');
             if (trove) {
                 go('trove'); await loadTroves();

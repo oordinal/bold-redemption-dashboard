@@ -8,7 +8,7 @@ const db = require('./db');
 const queries = require('./queries');
 const { syncData, getStatus } = require('./worker');
 const { snapshotTroves } = require('./troves');
-const { syncTroveOps, troveOpsExport } = require('./troveops');
+const { syncTroveOps, syncLiquidations, troveOpsExport } = require('./troveops');
 const { syncPoolVolume, poolVolumeExport } = require('./poolvolume');
 const { syncBatchManagers, batchManagersExport } = require('./batchmanagers');
 const { runAlerts, runDigests, weekVolumes } = require('./alerts');
@@ -30,6 +30,13 @@ async function main() {
         console.log(`Trove operations: ${JSON.stringify(r)}`);
     } catch (e) {
         console.warn(`Trove operations not updated: ${e.message}`);
+    }
+    // Liquidations (Etherscan): how much of each the Stability Pool absorbed, for the phone page's debt bridge; a failure keeps what is stored
+    try {
+        const r = await syncLiquidations();
+        console.log(`Liquidations: ${JSON.stringify(r)}`);
+    } catch (e) {
+        console.warn(`Liquidations not updated: ${e.message}`);
     }
     // BOLD bought from the four pools (Etherscan), for the pool volume cards: a failure keeps the events already stored
     try {
@@ -87,7 +94,7 @@ async function main() {
     // The phone page's summary (public/m.html), from the files above; a failure never stops the export (this update then publishes
     // no mobile.json, and the phone page sends its visitors to the desktop page until the next one)
     try {
-        const mobile = mobileData({ reds, troves, bm: managers, status: { lastSyncedBlock, generatedAt: finishedAt }, hits: queries.troveRedemptions() });
+        const mobile = mobileData({ reds, troves, bm: managers, status: { lastSyncedBlock, generatedAt: finishedAt }, hits: queries.troveRedemptions(), flows: queries.debtFlows, debtAt: queries.debtAt });
         if (mobile) write('mobile.json', mobile);
     } catch (e) {
         console.warn(`Phone page data not written: ${e.message}`);

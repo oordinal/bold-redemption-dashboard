@@ -13,6 +13,9 @@ const { latestTroveSnapshot } = require('./troves');
 
 const START_BLOCK = Number(process.env.START_BLOCK || 22516069);         // CollateralRegistry deployment block, as in worker.js
 const TOPIC = ethers.id('TroveOperation(uint256,uint8,uint256,uint256,uint256,int256,uint256,int256)');
+// Liquidation(debtOffsetBySP, debtRedistributed, ETH gas compensation, coll gas compensation, collSentToSP, collRedistributed,
+// collSurplus, L_ETH, L_boldDebt, price): checked against a liquidation of 2026 (20,435.45 BOLD offset, the trove's whole debt)
+const LIQ_TOPIC = ethers.id('Liquidation(uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256)');
 // Liquity's Operation enum (TroveManager); 6 is redeemCollateral, recorded with the redemptions
 const OPERATIONS = ['openTrove', 'closeTrove', 'adjustTrove', 'adjustTroveInterestRate', 'applyPendingDebt', 'liquidate',
     'redeemCollateral', 'openTroveAndJoinBatch', 'setInterestBatchManager', 'removeFromBatch'];
@@ -32,8 +35,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const num = v => Number(ethers.formatEther(v));
 
 // One Etherscan log request; "No records found" is an empty result, rate limits and network errors are retried
-async function getLogs(address, fromBlock, toBlock) {
-    const url = `https://api.etherscan.io/v2/api?chainid=1&module=logs&action=getLogs&address=${address}&topic0=${TOPIC}`
+async function getLogs(address, fromBlock, toBlock, topic = TOPIC) {
+    const url = `https://api.etherscan.io/v2/api?chainid=1&module=logs&action=getLogs&address=${address}&topic0=${topic}`
         + `&fromBlock=${fromBlock}&toBlock=${toBlock}&page=1&offset=${PAGE}&apikey=${process.env.ETHERSCAN_API_KEY}`;
     for (let i = 0; ; i++) {
         try {
@@ -79,6 +82,40 @@ async function syncTroveOps() {
             added += savePage(rows, key, full ? last - 1 : to);
             from = full ? last : to + 1;
             await sleep(250);                                              // Etherscan's free tier allows a few requests per second
+        }
+    }
+    return { requests, added, toBlock: to };
+}
+
+// The Liquidation events of every branch, to the same block as the trove operations: how much of each liquidation the Stability
+// Pool absorbed and how much was redistributed (the phone page's debt bridge counts only the first as a reduction). One request
+// per branch per sync; the first run reads the history since the V2 launch. A failure keeps the events already stored
+const insertLiq = db.prepare(`INSERT OR IGNORE INTO liquidations (tx_hash, log_index, block, timestamp, branch, debt_offset_sp, debt_redistributed,
+    coll_sent_sp, coll_redistributed) VALUES (@tx_hash, @log_index, @block, @timestamp, @branch, @debt_offset_sp, @debt_redistributed, @coll_sent_sp, @coll_redistributed)`);
+const saveLiqPage = db.transaction((rows, key, block) => { const n = rows.reduce((a, r) => a + insertLiq.run(r).changes, 0); setState.run(key, String(block)); return n; });
+function decodeLiq(log, branch) {
+    const v = ethers.AbiCoder.defaultAbiCoder().decode(Array(10).fill('uint256'), log.data).map(num);
+    return { tx_hash: log.transactionHash.toLowerCase(), log_index: parseInt(log.logIndex, 16), block: parseInt(log.blockNumber, 16),
+        timestamp: parseInt(log.timeStamp, 16) * 1000, branch, debt_offset_sp: v[0], debt_redistributed: v[1], coll_sent_sp: v[4], coll_redistributed: v[5] };
+}
+async function syncLiquidations() {
+    if (!process.env.ETHERSCAN_API_KEY) return { skipped: 'ETHERSCAN_API_KEY is not set' };
+    const snapshot = latestTroveSnapshot();
+    if (!snapshot) return { skipped: 'no trove snapshot yet' };
+    const to = Number(getState.get('last_block')?.value);
+    if (!to) return { skipped: 'redemptions not synced yet' };
+    let requests = 0, added = 0;
+    for (const b of snapshot.branches) {
+        const key = `liquidations_block:${b.name}`;
+        let from = Number(getState.get(key)?.value ?? START_BLOCK - 1) + 1;
+        while (from <= to) {
+            const logs = await getLogs(b.troveManager, from, to, LIQ_TOPIC);
+            requests++;
+            const full = logs.length >= FULL, last = full ? parseInt(logs[logs.length - 1].blockNumber, 16) : to;
+            if (full && last <= from) throw new Error(`more than ${FULL} liquidations in block ${from} on ${b.name}`);
+            added += saveLiqPage(logs.map(l => decodeLiq(l, b.name)), key, full ? last - 1 : to);
+            from = full ? last : to + 1;
+            await sleep(250);
         }
     }
     return { requests, added, toBlock: to };
@@ -131,7 +168,7 @@ function troveOpsExport() {
     return { ts: snapshot.ts, troves };
 }
 
-module.exports = { syncTroveOps, troveOpsExport };
+module.exports = { syncTroveOps, syncLiquidations, troveOpsExport };
 
 if (require.main === module) {
     syncTroveOps()

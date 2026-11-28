@@ -6,7 +6,7 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 const queries = require('./queries');
 const { syncData, getStatus } = require('./worker');
 const { snapshotTroves } = require('./troves');
-const { syncTroveOps, troveOpsExport } = require('./troveops');
+const { syncTroveOps, syncLiquidations, troveOpsExport } = require('./troveops');
 const { syncPoolVolume, poolVolumeExport } = require('./poolvolume');
 const { syncBatchManagers, batchManagersExport } = require('./batchmanagers');
 const { weekVolumes } = require('./alerts');
@@ -106,7 +106,7 @@ app.get('/api/mobile', (req, res) => {
         const troves = queries.troves();
         if (troves) { const w = weekVolumes(troves.ts * 1000); troves.weeks = { typical: w.weekVol, busiest: w.maxWeek }; }
         const { lastSyncedBlock, finishedAt } = getStatus();
-        const data = mobileData({ reds: queries.redemptions(50000), troves, bm: batchManagersExport(), status: { lastSyncedBlock, generatedAt: finishedAt }, hits: queries.troveRedemptions() });
+        const data = mobileData({ reds: queries.redemptions(50000), troves, bm: batchManagersExport(), status: { lastSyncedBlock, generatedAt: finishedAt }, hits: queries.troveRedemptions(), flows: queries.debtFlows, debtAt: queries.debtAt });
         if (!data) return res.status(404).json({ error: 'trove snapshot or batch managers not ready yet' });
         res.json(data);
     } catch (err) {
@@ -148,6 +148,9 @@ function startSync() {
         // Borrowing record: a failure keeps the operations already stored
         .then(() => syncTroveOps())
         .catch(e => console.warn(`Trove operations not updated: ${e.message}`))
+        // Liquidations (how much the Stability Pool absorbed): a failure keeps the events already stored
+        .then(() => syncLiquidations())
+        .catch(e => console.warn(`Liquidations not updated: ${e.message}`))
         // Pool volume: a failure keeps the events already stored
         .then(() => syncPoolVolume())
         .catch(e => console.warn(`Pool volume not updated: ${e.message}`))

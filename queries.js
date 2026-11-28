@@ -196,6 +196,35 @@ const troveRedemptionsQuery = db.prepare(`
     ORDER BY r.timestamp, t.log_index`);
 const troveRedemptions = () => troveRedemptionsQuery.all();
 
+// A branch's flows of debt between two times (ms), for the phone page's debt bridge (mobile.js). Borrowing and repayments are netted
+// per transaction and trove, so borrowing repaid in the same transaction counts 0 (as the K3 exploit's troves opened and closed in one
+// transaction); each borrowing is either re-borrowed (its trove was redeemed earlier in the window) or other. Repayments of a trove
+// closed in that transaction are apart. Liquidations: the debt the Stability Pool absorbed and the debt redistributed; until their
+// events are synced for the branch (sync_state liquidations_block:<branch>), the trove operations' liquidated debt stands for both
+const flowGroupsQuery = db.prepare(`SELECT lower(trove_id) AS trove, MIN(timestamp) AS ts, SUM(debt_change) AS n, MAX(operation = 'closeTrove') AS closed
+    FROM trove_ops WHERE branch = ? AND timestamp > ? AND timestamp <= ? AND operation NOT IN ('liquidate', 'redeemCollateral')
+    GROUP BY tx_hash, lower(trove_id)`);
+const flowRedeemedQuery = db.prepare(`SELECT lower(t.trove_id) AS trove, MIN(r.timestamp) AS first, SUM(t.debt_redeemed) AS debt
+    FROM redemption_troves t JOIN redemptions r USING (tx_hash) WHERE t.branch = ? AND r.timestamp > ? AND r.timestamp <= ? GROUP BY lower(t.trove_id)`);
+const flowLiqQuery = db.prepare(`SELECT SUM(debt_offset_sp) AS sp, SUM(debt_redistributed) AS redist FROM liquidations WHERE branch = ? AND timestamp > ? AND timestamp <= ?`);
+const flowLiqOpsQuery = db.prepare(`SELECT -SUM(debt_change) AS debt FROM trove_ops WHERE branch = ? AND timestamp > ? AND timestamp <= ? AND operation = 'liquidate'`);
+const liqSynced = db.prepare(`SELECT 1 FROM sync_state WHERE key = ?`);
+function debtFlows(branch, t0, t1) {
+    const first = new Map(), out = { reborrowed: 0, other: 0, repaidPartial: 0, repaidFull: 0, redeemed: 0, liquidated: 0, redistributed: 0 };
+    for (const r of flowRedeemedQuery.all(branch, t0, t1)) { first.set(r.trove, r.first); out.redeemed += r.debt; }
+    for (const g of flowGroupsQuery.all(branch, t0, t1)) {
+        if (g.n > 0) { if (first.has(g.trove) && g.ts > first.get(g.trove)) out.reborrowed += g.n; else out.other += g.n; }
+        else if (g.n < 0) { if (g.closed) out.repaidFull -= g.n; else out.repaidPartial -= g.n; }
+    }
+    if (liqSynced.get(`liquidations_block:${branch}`)) { const l = flowLiqQuery.get(branch, t0, t1); out.liquidated = l.sp || 0; out.redistributed = l.redist || 0; }
+    else { out.liquidated = flowLiqOpsQuery.get(branch, t0, t1).debt || 0; out.liquidationsSplit = false; }
+    return out;
+}
+
+// A branch's debt at or before a time (ms): the latest 2-hour sample (batchmanagers.js), for the 180-day debt bridge
+const debtAtQuery = db.prepare('SELECT timestamp, debt FROM branch_samples WHERE branch = ? AND timestamp <= ? ORDER BY timestamp DESC LIMIT 1');
+const debtAt = (branch, ts) => debtAtQuery.get(branch, ts) || null;
+
 function troveHits() {
     const indexer = () => { const m = new Map(); const idx = v => { if (!m.has(v)) m.set(v, m.size); return m.get(v); }; idx.keys = () => [...m.keys()]; return idx; };
     const txIdx = indexer(), troveIdx = indexer(), managerIdx = indexer();
@@ -240,6 +269,8 @@ module.exports = {
     troves: () => { const row = troveSnapshotQuery.get(); return row ? JSON.parse(row.data) : null; },
     troveHits,
     troveRedemptions,
+    debtFlows,
+    debtAt,
     // Every transaction's detail at once, for the static export
     allTxDetails: () => {
         const events = groupByTx(allEventsQuery.all());

@@ -121,10 +121,39 @@ function zombiesBefore(troves, hits) {
     return out;
 }
 
+// The debt bridge of each branch over 7, 30 and 90 days: the branch's debt (getEntireBranchDebt, the 2-hour samples) at the start of
+// the period and now, and the flows in between (queries.debtFlows, over the same window); interest and fees are the rest of the change
+// (interest accrued and upfront fees, including those of batch managers' rate changes)
+// (180 days: the start from the samples older than the export, through debtAt; left out until those samples exist)
+function supplyBridge(bm, end, flows, debtAt) {
+    const out = {};
+    for (const [br, b] of Object.entries(bm.branches)) {
+        const ps = b.samples.filter(p => p[1] != null); if (ps.length < 2) continue;
+        out[br] = {};
+        for (const [k, days] of [['d7', 7], ['d30', 30], ['d90', 90]]) {
+            const a0 = [...ps].reverse().find(p => p[0] * 1000 <= end - days * DAY) || ps[0], b0 = ps[ps.length - 1], t0 = a0[0] * 1000, t1 = b0[0] * 1000;
+            const f = flows(br, t0, t1);
+            const interest = (b0[1] - a0[1]) - (f.reborrowed + f.other - f.repaidPartial - f.repaidFull - f.redeemed - f.liquidated);
+            out[br][k] = { from: t0, to: t1, start: Math.round(a0[1]), end: Math.round(b0[1]), reborrowed: Math.round(f.reborrowed), other: Math.round(f.other),
+                interest: Math.round(interest), repaidPartial: Math.round(f.repaidPartial), repaidFull: Math.round(f.repaidFull), redeemed: Math.round(f.redeemed),
+                liquidated: Math.round(f.liquidated), redistributed: Math.round(f.redistributed), ...(f.liquidationsSplit === false ? { liquidationsSplit: false } : {}) };
+        }
+        const a180 = debtAt?.(br, end - 180 * DAY), b0 = ps[ps.length - 1];
+        if (a180 && a180.timestamp >= end - 181 * DAY) {
+            const t0 = a180.timestamp, t1 = b0[0] * 1000, f = flows(br, t0, t1);
+            const interest = (b0[1] - a180.debt) - (f.reborrowed + f.other - f.repaidPartial - f.repaidFull - f.redeemed - f.liquidated);
+            out[br].d180 = { from: t0, to: t1, start: Math.round(a180.debt), end: Math.round(b0[1]), reborrowed: Math.round(f.reborrowed), other: Math.round(f.other),
+                interest: Math.round(interest), repaidPartial: Math.round(f.repaidPartial), repaidFull: Math.round(f.repaidFull), redeemed: Math.round(f.redeemed),
+                liquidated: Math.round(f.liquidated), redistributed: Math.round(f.redistributed), ...(f.liquidationsSplit === false ? { liquidationsSplit: false } : {}) };
+        }
+    }
+    return out;
+}
+
 // reds: redemption rows (queries.redemptions); troves: the trove snapshot with its weeks ({ typical, busiest }); bm: batch_managers.json;
-// status: { lastSyncedBlock, generatedAt }; hits: each trove's redemptions (queries.troveRedemptions). Null until the trove snapshot and
-// the batch managers' history exist.
-function mobileData({ reds, troves, bm, status, hits }) {
+// status: { lastSyncedBlock, generatedAt }; hits: each trove's redemptions (queries.troveRedemptions); flows: a branch's flows of debt
+// over a window (queries.debtFlows). Null until the trove snapshot and the batch managers' history exist.
+function mobileData({ reds, troves, bm, status, hits, flows, debtAt }) {
     if (!troves || !troves.weeks || !bm) return null;
     const inc = incidentTxs();
     const end = status.generatedAt || Math.max(...reds.map(r => r.timestamp));
@@ -188,6 +217,7 @@ function mobileData({ reds, troves, bm, status, hits }) {
         branches: br, managers: mgr,
         periods: Object.fromEntries([['d1', 1], ['d7', 7], ['d30', 30], ['d90', 90], ['d180', 180]].map(([k, d]) => [k, period(reds, end, d * DAY, inc)])),
         zombies: zombiesBefore(troves, hits),
+        ...(flows ? { supply: supplyBridge(bm, end, flows, debtAt) } : {}),
         monitor: { end: bm.end, systemNow: null, managers: bm.batches.filter(b => b.debt >= 1).sort((a, b) => b.debt - a.debt).map(b => managerDetail(b, bm.end)) },
         trends
     };

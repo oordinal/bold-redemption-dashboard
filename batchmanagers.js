@@ -32,6 +32,11 @@ const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11';
 const BACKFILL_FROM = Date.UTC(2026, 7, 20) / 1000;                        // branch history before the first live sample: from 20 Aug 2026
 const BACKFILL_STEP = 7200;                                                // every 2 hours
 const BACKFILL_CONCURRENCY = 4;
+// Earlier history, for the phone page's 180-day debt bridge: every 2 hours from EARLY_FROM up to the first sample of the history above,
+// read once after that history is complete (its own progress in sync_state: early_samples, early_samples_to). These samples are older than
+// every other: no mint is credited to them (mints are read from the history's first sample on) and the batch-manager export never reads
+// them (its window is the last 90 days)
+const EARLY_FROM = Date.UTC(2026, 4, 25) / 1000;                            // 25 May 2026
 const KNOWN_DELEGATES_URL = 'https://api.liquity.org/v2/known-delegates/ethereum.json';
 
 // The figures of the Batch Manager monitor. As in Liquity's BorrowerOperations and TroveManager: a batch's adjustment time is set when it
@@ -214,6 +219,7 @@ async function readSample(provider, contracts, block) {
 
 const sampleBounds = db.prepare('SELECT MAX(block) AS last FROM branch_samples');
 const firstSample = db.prepare('SELECT MIN(block) AS b FROM branch_samples WHERE branch = ?');
+const earliestSample = db.prepare('SELECT block, timestamp FROM branch_samples ORDER BY block LIMIT 1');
 const firstSampleBlock = { get: branch => firstSample.get(branch) };
 // The 2-hour times from BACKFILL_FROM still to read, up to the time of the first live sample (branch_samples_backfill_to, set once).
 // Each run reads them from the earliest and records its progress (branch_samples_backfill), so an interrupted run resumes where it stopped.
@@ -296,6 +302,31 @@ async function syncBatchManagers() {
             }
         }
         out.spYield = { requests, mints };
+    }
+    // Earlier history (once): after the history above and the pools' mints, so it changes neither; blocks interpolated between the V2
+    // launch block and the history's first sample (both known), each sample keeping its own block's time
+    const historyDone = backfillGrid()?.length === 0, mintsRead = !process.env.ETHERSCAN_API_KEY || contracts.every(c => getState.get(`sp_yield_block:${c.name}`));
+    if (historyDone && mintsRead) try {
+        const first = earliestSample.get();
+        if (getState.get('early_samples_to') == null && first?.block) setState.run('early_samples_to', `${first.block}:${Math.round(first.timestamp / 1000)}`);
+        const [toBlock, toTs] = (getState.get('early_samples_to')?.value ?? '0:0').split(':').map(Number);
+        const done = Number(getState.get('early_samples')?.value ?? EARLY_FROM - BACKFILL_STEP), early = [];
+        for (let t = done + BACKFILL_STEP; t < toTs - BACKFILL_STEP / 2; t += BACKFILL_STEP) early.push(t);
+        if (early.length && toBlock) {
+            const launch = await withRetry(() => provider.getBlock(START_BLOCK));
+            const blockAt = t => Math.round(START_BLOCK + (t - launch.timestamp) * (toBlock - START_BLOCK) / (toTs - launch.timestamp));
+            let added = 0;
+            for (let i = 0; i < early.length; i += BACKFILL_CONCURRENCY) {
+                const part = early.slice(i, i + BACKFILL_CONCURRENCY);
+                const rows = (await Promise.all(part.map(t => readSample(provider, contracts, blockAt(t))))).flat().filter(r => r.block < toBlock);
+                added += saveSamples(rows);
+                setState.run('early_samples', String(part.at(-1)));
+            }
+            out.earlySamples = { added, read: early.length };
+        }
+    } catch (e) {
+        // its progress is saved per step: the next run resumes, and the rest of this sync goes on
+        out.earlySamples = `not complete (${e.shortMessage || e.message}); resumes next run`;
     }
     out.samples = { added: samples, backfilled: grid.length, pruned: pruneSamples.run(Date.now() - 7 * 864e5,
         Number(getState.get('branch_samples_backfill_to')?.value ?? Number.MAX_SAFE_INTEGER / 1000) * 1000).changes };
