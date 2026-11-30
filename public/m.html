@@ -200,6 +200,16 @@
             </form>
             <div id="troveOut"></div>
             <div id="troveStats" class="tiles grid grid-cols-2 gap-3"></div>
+            <!-- Debt concentration: the largest troves that together hold 80% of the debt -->
+            <div class="card">
+                <div class="h2">Debt concentration</div>
+                <p class="text-[12px] mt-1" style="color: var(--muted)">The largest troves that together hold 80% of the BOLD debt. Tap one for its details.</p>
+                <div id="concBranch" class="seg3 mt-3"></div>
+                <div id="concHead" class="tiles grid grid-cols-2 mt-4"></div>
+                <div id="concBar" class="mt-5"></div>
+                <div id="concList" class="mt-4"></div>
+                <button id="concMore" class="tap block mx-auto mt-3 px-4 py-2 text-[14px] font-medium" style="color: #8bb8f0"></button>
+            </div>
             <div class="card">
                 <div class="h2">Batch Manager Monitor</div>
                 <p class="text-[12px] mt-1" style="color: var(--muted)">Batch managers set one rate for all the troves in their batch. Score out of 100 over 90 days. Tap one for its details.</p>
@@ -289,6 +299,7 @@
         const usd = (n, d = 0) => n == null ? '–' : `${n < 0 ? '−' : ''}$${fmt(Math.abs(n), d)}`;
         const usdC = n => n == null ? '–' : `${n < 0 ? '−' : ''}$${compact(Math.abs(n))}`;
         const signed = (n, d = 0) => n == null ? '–' : `${n >= 0 ? '+' : '−'}$${fmt(Math.abs(n), d)}`;
+        const ordinal = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return s[(v - 20) % 10] || s[v] || s[0]; };   // 1st, 2nd, 3rd, 4th, 11th, 21st
         const pct = (n, d = 2) => n == null ? '–' : `${fmt(n, d)}%`;
         const short = a => a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '';
         const ago = ts => { const s = (Date.now() - ts) / 1000; for (const [u, n] of [['d', 86400], ['h', 3600], ['m', 60]]) if (s >= n) return `${Math.floor(s / n)}${u} ago`; return 'just now'; };
@@ -1029,6 +1040,7 @@
             const all = TV.troves.filter(t => t.branch === queueBranch && t.position != null).sort((a, b) => a.position - b.position), q = all.slice(0, queueShown);
             $('queueMore').classList.toggle('hidden', queueShown >= all.length);
             $('queueMore').innerText = `Load more · ${fmt(all.length - q.length)} left`;
+            renderConc();
             const dot = t => ({ red: 'var(--bad)', amber: 'var(--warn)', green: 'var(--good)' })[bandOf(t)];
             $('queueList').innerHTML = q.map(t => `<button data-tsheet="${t.branch}:${t.id}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0 rounded-xl">
                 <span class="w-6 text-[12px] mono text-right shrink-0" style="color: var(--muted)">${t.position}</span><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${dot(t)}"></span>
@@ -1036,6 +1048,47 @@
                     <div class="text-[12px] truncate" style="color: var(--muted)">${pct(t.rate)} · ${esc(t.batchManager ? mgrName(t.batchManager) : 'self-managed')}</div></div>
                 <div class="text-right"><div class="text-[14px] mono">${compact(t.debt)}</div><div class="text-[11px] mono" style="color: var(--muted)">${compact(t.front)} in front</div></div></button>`).join('');
         }
+        // Troves tab, debt concentration: every trove with debt, largest first; the fewest that together hold 80% of it (the top 3 first, all of them
+        // on request). The bar: each of them as wide as its share, then the rest
+        let concBranch = 'all', concAll = false;   // concAll: every trove up to 80% (else the top 3)
+        function renderConc() {
+            const names = TV.s.branches.map(b => b.name);
+            segSwitch($('concBranch'), [['all', 'All'], ...names.map(n => [n, n])], concBranch, 'cb');
+            const list = TV.troves.filter(t => t.debt > 0 && (concBranch === 'all' || t.b.name === concBranch)).sort((a, b) => b.debt - a.debt);
+            const total = list.reduce((a, t) => a + t.debt, 0); let acc = 0, n = 0;
+            for (const t of list) { acc += t.debt; n++; if (acc >= 0.8 * total) break; }
+            const top = list.slice(0, n), owners = new Set(top.map(t => (t.owner || t.id).toLowerCase())).size, P = v => v / total * 100;
+            $('concHead').innerHTML = fig('Troves holding 80%', fmt(n), `of ${fmt(list.length)} troves (${fmt(n / list.length * 100, 0)}%)`)
+                + fig('Their owners', fmt(owners), owners < n ? 'some own more than one' : 'one trove each')
+                + fig('Largest trove', `${fmt(P(list[0].debt), 1)}%`, `${compact(list[0].debt)} BOLD${concBranch === 'all' ? ` · ${list[0].b.name}` : ''}`)
+                + fig('Total debt', compact(total), `BOLD${concBranch === 'all' ? ', all branches' : ` on ${concBranch}`}`);
+            // one bar: each of those troves as wide as its share, then the rest; a mark at 80%
+            const col = t => t.batchManager ? 'rgba(57,135,229,.8)' : '#9ea6ae';
+            $('concBar').innerHTML = `<div class="relative pt-5">
+                    <div class="absolute top-0 text-[10.5px] mono" style="left: 80%; transform: translateX(-50%); color: var(--ink-2)">80%</div>
+                    <div class="absolute top-[15px] bottom-0 w-px" style="left: 80%; background: rgba(255,255,255,.55)"></div>
+                    <div class="flex rounded-md overflow-hidden" style="height: 22px; gap: 2px">
+                        ${top.map(t => `<div style="width: ${P(t.debt)}%; min-width: 2px; background: ${col(t)}"></div>`).join('')}
+                        ${list.length > n ? `<div style="flex: 1; background: rgba(255,255,255,.07)"></div>` : ''}</div></div>
+                <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[11.5px]" style="color: var(--ink-2)">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: rgba(57,135,229,.8)"></span>In a batch</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: #9ea6ae"></span>Self-managed</span>
+                    ${list.length > n ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: rgba(255,255,255,.12)"></span>The other ${fmt(list.length - n)}: ${fmt(100 - P(acc), 1)}%</span>` : ''}</div>`;
+            let run = 0;
+            const row = (t, i) => { run += t.debt; return `<button data-tsheet="${t.branch}:${t.id}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0 rounded-xl">
+                <span class="w-6 text-[12px] mono text-right shrink-0" style="color: var(--muted)">${i + 1}</span>${icon(t.b.name, 'w-5 h-5')}
+                <div class="flex-1 min-w-0"><div class="text-[14px] mono flex items-center gap-1.5">${short(t.id)}${t.status === 4 ? ' <span class="text-[10px] uppercase px-1 rounded" style="background: rgba(255,255,255,.06); color: var(--muted)">zombie</span>' : ''}</div>
+                    <div class="text-[12px] truncate" style="color: var(--muted)">${pct(t.rate)} · ${esc(t.batchManager ? mgrName(t.batchManager) : 'self-managed')}</div></div>
+                <div class="text-right"><div class="text-[14px] mono">${compact(t.debt)}</div><div class="text-[11px] mono" style="color: var(--muted)">${fmt(P(t.debt), 1)}% · ${fmt(P(run), 0)}% so far</div></div></button>`; };
+            const rows = (concAll ? top : top.slice(0, 3)).map(row);
+            $('concList').innerHTML = rows.join('');
+            $('concMore').classList.toggle('hidden', n <= 3);
+            $('concMore').innerText = concAll ? 'Show the top 3 only' : `Show all ${fmt(n)} troves holding 80%`;
+        }
+        document.addEventListener('click', e => {
+            const c = e.target.closest('[data-cb]'); if (c) { concBranch = c.dataset.cb; concAll = false; renderConc(); }
+            if (e.target.closest('#concMore')) { concAll = !concAll; renderConc(); }
+        });
         document.addEventListener('click', e => {
             const b = e.target.closest('[data-qbranch]'); if (b) { queueBranch = +b.dataset.qbranch; queueShown = 10; renderTroves(); }
             if (e.target.closest('#queueMore')) { queueShown += 10; renderTroves(); }
@@ -1189,14 +1242,36 @@
                         <div class="text-[17px] font-semibold flex items-center">Trove <span class="mono ml-1.5">${short(t.id)}</span>${opts.demo ? '' : copyBtn(t.id, 'trove ID')}</div>
                         <div class="text-[12px] flex items-center gap-2" style="color: var(--muted)">${b.name} · ${t.status === 4 ? 'zombie trove' : 'open'}${t.refills && !opts.demo ? refillsTag : ''}</div></div></div>
                     ${opts.sheet ? closeBtn : ''}</div>`;
+            // the band's card: the place in the queue and the rate; the debt in front on the branch and the system-wide distance; debt, collateral, LTV
+            const sys = isFinite(t.system), sharePct = fmt(b.share * 100, 0);
             const bandBox = t.front == null ? '' : `<div class="band rounded-2xl p-4" style="background:${band[2]}; border: 1px solid ${band[1]}">
-                    <div class="text-[13px] font-semibold" style="color:${band[1]}">${band[0]}</div>
-                    <div class="text-[26px] font-semibold mono mt-1"><span data-count="${t.front}">${compact(t.front)}</span> BOLD</div>
-                    <div class="text-[13px] mt-0.5" style="color: var(--ink-2)">${t.front === 0 ? `in front of it: first in line on ${b.name}. The next redemption that reaches the branch starts with it.` : `in front of it on ${b.name}`}${t.front === 0 ? '' : isFinite(t.system) ? ` · about ${compact(t.system)} BOLD redeemed across all branches first (${fmt(weeks, 1)}× a typical week)` : ' · the branch takes no part in redemptions now'}</div></div>`;
+                <div class="grid grid-cols-2 gap-4">
+                    <div><div class="label" style="color: var(--ink-2)">Place in the queue</div>
+                        <div class="flex items-baseline gap-2 mt-1.5"><span class="text-[36px] font-semibold mono leading-none">${fmt(t.position)}<span class="font-sans text-[17px] ml-0.5">${ordinal(t.position)}</span></span>
+                            <span class="text-[15px]" style="color: var(--ink-2)">of ${fmt(b.active)}</span></div></div>
+                    <div><div class="label" style="color: var(--ink-2)">Interest rate</div>
+                        <div class="text-[21px] font-semibold mono mt-1.5">${pct(t.rate)}</div>
+                        <div class="text-[11.5px] mt-0.5 leading-snug truncate" style="color: var(--ink-2)">${t.batchManager ? `+ ${pct(t.fee)} fee · ${esc(mgrName(t.batchManager))}` : 'self-managed'}</div></div></div>
+                <div class="text-[13px] font-semibold mt-2 flex items-center gap-1.5" style="color:${band[1]}"><span class="w-2 h-2 rounded-full" style="background:${band[1]}"></span>${band[0]}${t.front === 0 ? ' · first in line' : ''}</div>
+                <div class="grid grid-cols-2 gap-4 mt-4 pt-3.5" style="border-top: 1px solid rgba(255,255,255,.1)">
+                    <div><div class="label" style="color: var(--ink-2)">Debt in front</div>
+                        <div class="text-[21px] font-semibold mono mt-1"><span data-count="${t.front}">${compact(t.front)}</span></div>
+                        <div class="text-[11.5px] mt-0.5 leading-snug" style="color: var(--ink-2)">BOLD on ${b.name}</div></div>
+                    <div><div class="label flex items-center gap-1.5" style="color: var(--ink-2)">System-wide${opts.demo ? '' : `<button type="button" aria-label="What system-wide means" onclick="const p = this.closest('.band').querySelector('[data-sysinfo]'); p.hidden = !p.hidden" class="tap w-[18px] h-[18px] rounded-full grid place-items-center text-[10px] normal-case" style="background: rgba(255,255,255,.12)">i</button>`}</div>
+                        <div class="text-[21px] font-semibold mono mt-1">${sys ? compact(t.system) : '–'}</div>
+                        <div class="text-[11.5px] mt-0.5 leading-snug" style="color: var(--ink-2)">${sys ? `BOLD across all branches${t.front > 0 ? ` · ${weeks < 0.1 ? 'under 0.1' : fmt(weeks, 1)}× a typical week` : ''}` : 'the branch takes no part in redemptions now'}</div></div></div>
+                <div class="flex justify-between gap-3 mt-4 pt-3.5" style="border-top: 1px solid rgba(255,255,255,.1)">
+                    <div><div class="label" style="color: var(--ink-2)">Debt</div><div class="text-[17px] font-semibold mono mt-1">${compact(t.debt)}</div>
+                        <div class="text-[11.5px] mt-0.5 leading-snug" style="color: var(--ink-2)">BOLD${t.accruedInterest + (t.accruedBatchFee || 0) >= 0.5 ? ` · +${fmt(t.accruedInterest + (t.accruedBatchFee || 0), 0)} accrued` : ''}</div></div>
+                    <div><div class="label" style="color: var(--ink-2)">Collateral</div><div class="text-[17px] font-semibold mono mt-1">${t.coll >= 1000 ? compact(t.coll) : fmt(t.coll, 2)}</div>
+                        <div class="text-[11.5px] mt-0.5 leading-snug" style="color: var(--ink-2)">${b.name} · $${compact(collUsd)}</div></div>
+                    <div><div class="label" style="color: var(--ink-2)">LTV</div><div class="text-[17px] font-semibold mono mt-1">${t.debt < 1 ? '–' : `${fmt(100 / cr * 100, 0)}%`}</div>
+                        <div class="text-[11.5px] mt-0.5 leading-snug" style="color: var(--ink-2)">${t.debt < 1 ? 'no debt' : `ratio ${fmt(cr, 0)}%`}</div></div></div>
+                <div data-sysinfo hidden class="text-[12px] mt-3 leading-relaxed" style="color: var(--ink-2)">How much BOLD would have to be redeemed across all three branches before a redemption reaches this trove. Each redemption is split across the branches in proportion to their debt not covered by their Stability Pool; ${b.name} takes ${sharePct}% now, so ${compact(t.front)} in front on ${b.name} ÷ ${sharePct}% ≈ ${sys ? compact(t.system) : '–'} system-wide. A typical week: ${compact(TV.weeks.typical)} BOLD redeemed in 7 days (the average of the last 180 days).</div></div>`;
             const tgBtn = `<a href="${opts.demo ? '#' : `https://t.me/${TELEGRAM_BOT}?start=${tg}`}" ${opts.demo ? 'data-demo-tg' : ''} class="tap inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full text-[15px] font-semibold" style="background: linear-gradient(135deg, #229ed9, #2aabee); color: #fff; box-shadow: 0 8px 22px -8px rgba(34,158,217,.7)">
                     <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>Get alerts on Telegram</a>`;
             const tgBlock = `<div class="flex flex-col items-center gap-2.5">${tgBtn}<button type="button" data-tghow class="tap text-[12px] underline decoration-dotted underline-offset-4" style="color: var(--muted)">How do Telegram alerts work?</button></div>`;
-            if (opts.demo) return `<div class="space-y-4">${head}${bandBox}<div>${line('Position in the queue', `${fmt(t.position)} of ${fmt(b.active)}`)}${line('Debt', `${compact(t.debt)} BOLD`)}${line('Interest rate', pct(t.rate))}</div>${tgBlock}</div>`;
+            if (opts.demo) return `<div class="space-y-4">${head}${bandBox}${tgBlock}</div>`;
 
             // place in the queue, and (self-managed) the rate that would move it past a typical week, past the busiest week, to the top
             let scenarios = '';
@@ -1229,16 +1304,16 @@
             const nextFree = (t.lastRateChange || 0) + 7 * 86400;
             const info = `<button type="button" aria-label="What this shows" aria-expanded="false" onclick="const p = this.closest('[data-q]').querySelector('[data-qinfo]'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', !p.hidden)" class="tap w-6 h-6 -my-1 rounded-full grid place-items-center text-[12px] font-semibold" style="background: rgba(255,255,255,.07); color: var(--ink-2)">i</button>`;
             const queue = t.front == null ? `<div class="rounded-2xl p-4 text-[13px]" style="background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); color: var(--ink-2)">Not in the redemption queue: zombie troves are skipped by redemptions until their debt is brought back to at least 2,000 BOLD.${t.before ? `<div class="mt-2">Before the redemptions of ${dayOf(t.before.ts, true)}: <span class="mono" style="color: var(--ink-1)">${t.before.debt < 1e5 ? fmt(t.before.debt, 0) : compact(t.before.debt)} BOLD</span> debt and <span class="mono" style="color: var(--ink-1)">${fmt(t.before.coll, 3)} ${b.name}</span> collateral.${t.debt < 1 ? ` The redemptions cancelled all of its debt; the <span class="mono" style="color: var(--ink-1)">${fmt(t.coll, 3)} ${b.name}</span> left stays in the trove until it is closed or its debt is brought back to at least 2,000 BOLD.` : ''}</div>` : ''}</div>`
-                : !isFinite(t.system) ? `<div class="sec"><div class="sec-title">Place in the redemption queue</div>${line('Position', `${fmt(t.position)} of ${fmt(b.active)}`)}
+                : !isFinite(t.system) ? `<div class="sec"><div class="sec-title">The ${b.name} redemption queue</div>
                     <p class="text-[12px] mt-1.5" style="color: var(--muted)">The ${b.name} branch's Stability Pool covers its debt, so the branch takes no part in redemptions now.</p></div>`
-                : `<div data-q class="sec"><div class="flex items-center justify-between mb-3"><div class="sec-title" style="margin: 0">Place in the ${b.name} redemption queue</div>${info}</div>
+                : `<div data-q class="sec"><div class="flex items-center justify-between mb-3"><div class="sec-title" style="margin: 0">The ${b.name} redemption queue</div>${info}</div>
                     <div data-qinfo hidden class="rounded-xl p-3 mb-3 text-[12px] leading-relaxed space-y-1.5" style="background: rgba(255,255,255,.04); color: var(--ink-2)">
                         <p>Every trove of the ${b.name} branch in redemption order, next in line on the left; each block is as wide as its debt. Blue: batches; grey: single troves; dimmer once behind this trove.</p>
                         <p><b style="color: var(--bad)">TW, a typical week:</b> the average 7-day redemption volume of the last 180 days, ${compact(TV.weeks.typical)} BOLD. ${b.name} takes ${fmt(b.share * 100, 0)}% of each redemption now, so ${compact(TV.weeks.typical * b.share)} on this branch.</p>
                         <p><b style="color: var(--warn)">BW, the busiest week:</b> the largest 7-day volume of the last 180 days, ${compact(TV.weeks.busiest)} BOLD, ${compact(TV.weeks.busiest * b.share)} on this branch.</p>
                         <p>The strip under the bar: red is reached by a typical week, amber only by the busiest, green by neither. A picture of today, not a forecast: the queue changes, above all when batch managers change their rates.</p></div>
                     ${queueBar(t)}
-                    <div class="mt-3">${line('Position', `${fmt(t.position)} of ${fmt(b.active)}`)}
+                    <div class="mt-3">
                         ${[['TW', 'A typical week', TV.weeks.typical], ['BW', 'The busiest week', TV.weeks.busiest]].map(([k, l, v]) => { const n = reached(b, v * b.share);
                             return line(`${l} <span class="mono text-[12px]">${compact(v * b.share)}</span>`, words(`reaches ${n >= b.active ? 'every trove' : `the first ${fmt(n)}`}`)); }).join('')}</div>
                     ${scenarios}</div>`;
