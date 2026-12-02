@@ -131,9 +131,18 @@ const opsQuery = db.prepare(`SELECT timestamp, branch, trove_id, operation, debt
     WHERE operation NOT IN ('liquidate', 'redeemCollateral') ORDER BY timestamp`);
 const redeemedSince = db.prepare(`SELECT t.branch, t.trove_id, SUM(t.debt_redeemed) AS debt FROM redemption_troves t JOIN redemptions r USING (tx_hash)
     WHERE r.timestamp >= ? AND r.timestamp <= ? GROUP BY t.branch, t.trove_id`);
+// For the "refills" tag, over the last 60 days: each trove's BOLD redeemed, its first and last redemption, and its borrowing netted per
+// transaction (borrowing repaid in the same transaction counts 0; opening a trove is not borrowing back)
+const redeemed60 = db.prepare(`SELECT t.branch, LOWER(t.trove_id) AS id, SUM(t.debt_redeemed) AS debt, MIN(r.timestamp) AS first, MAX(r.timestamp) AS last
+    FROM redemption_troves t JOIN redemptions r USING (tx_hash) WHERE r.timestamp > ? AND r.timestamp <= ? GROUP BY t.branch, LOWER(t.trove_id)`);
+const borrowed60 = db.prepare(`SELECT branch, LOWER(trove_id) AS id, MIN(timestamp) AS ts, SUM(debt_change) AS n FROM trove_ops
+    WHERE timestamp > ? AND timestamp <= ? AND operation NOT IN ('liquidate', 'redeemCollateral', 'openTrove', 'openTroveAndJoinBatch')
+    GROUP BY tx_hash, LOWER(trove_id)`);
 
 // Per trove of the latest snapshot: BOLD borrowed and repaid and collateral added and withdrawn per week, and the last 30 days
 // (BOLD redeemed, borrowed and collateral added), keyed like the page's troves ("branch index:trove ID"). Liquidations are left out.
+// For the troves redeemed in the last 60 days, also what the pages' "refills" tag reads: r60 the BOLD redeemed, k60 the BOLD borrowed
+// back after the trove's first redemption in those 60 days, lr the time of its last redemption (ms).
 function troveOpsExport() {
     const snapshot = latestTroveSnapshot();
     if (!snapshot) return null;
@@ -158,11 +167,22 @@ function troveOpsExport() {
         const key = `${index.get(r.branch)}:${r.trove_id.toLowerCase()}`;
         if (keep.has(key)) entry(key).r30 = r.debt;
     }
+    const first = new Map();
+    for (const r of redeemed60.all(end - 60 * DAY, end)) {
+        const key = `${index.get(r.branch)}:${r.id}`;
+        if (!keep.has(key)) continue;
+        Object.assign(entry(key), { r60: r.debt, k60: 0, lr: r.last }); first.set(key, r.first);
+    }
+    for (const g of borrowed60.all(end - 60 * DAY, end)) {
+        const key = `${index.get(g.branch)}:${g.id}`;
+        if (g.n > 0 && first.has(key) && g.ts > first.get(key)) troves[key].k60 += g.n;
+    }
     for (const [key, e] of Object.entries(troves)) {
         troves[key] = {
             // [Monday 00:00 UTC (ms), BOLD borrowed, BOLD repaid, collateral added, collateral withdrawn]
             w: [...e.w].filter(([, v]) => v.some(x => x > 0)).map(([w, [b, r, ci, co]]) => [w, round(b, 0), round(r, 0), round(ci, 4), round(co, 4)]),
-            b30: round(e.b30, 0), r30: round(e.r30, 0), c30: round(e.c30, 4), lastBorrow: e.lastBorrow
+            b30: round(e.b30, 0), r30: round(e.r30, 0), c30: round(e.c30, 4), lastBorrow: e.lastBorrow,
+            ...(e.r60 ? { r60: round(e.r60, 0), k60: round(e.k60, 0), lr: e.lr } : {})
         };
     }
     return { ts: snapshot.ts, troves };

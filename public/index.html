@@ -828,7 +828,7 @@
                     <b style="color: var(--ink-2)">System-wide</b> the same distance in BOLD redeemed across all branches, given the branch's current share ·
                     <b style="color: var(--ink-2)">CR</b> collateral ratio at Liquity's price ·
                     <b style="color: var(--ink-2)">Leverage</b> collateral value over equity ·
-                    <b style="color: var(--ink-2)">refills</b> borrowed back most of what was redeemed in the last 30 days ·
+                    <b style="color: var(--ink-2)">refills</b> borrowed back most of what was redeemed from it in the last 60 days, and still being redeemed ·
                     <b style="color: var(--ink-2)">Management</b> delegated if a batch manager or an interest delegate sets the rate, self-managed if the owner does.
                 </p>
                 <div id="tvScroll" class="overflow-x-auto scroll rounded-lg" style="border: 1px solid rgba(255,255,255,.06)">
@@ -1200,7 +1200,7 @@
                     <div class="rounded-xl p-4" style="background: rgba(57,135,229,.06); border: 1px solid rgba(57,135,229,.2)">
                         <div class="mono text-xs" style="color: #8bb8f0">HEALTH AND RECORD</div>
                         <div class="font-semibold mt-1">Liquidation context and past redemptions</div>
-                        <div class="text-xs mt-2 leading-relaxed space-y-2" style="color: var(--ink-2)"><p>The collateral ratio and liquidation price use Liquity's own price for the branch, as liquidations do; collateral values use the market price (ETH on Uniswap times the LST's exchange rate). The historical liquidation chance is how often ETH fell as far as the liquidation price requires, counted from Coinbase 1-minute prices since May 2025 for every hourly start and the following 7 or 30 days; it is a record of the past, not a forecast; for wstETH and rETH it assumes the token follows ETH.</p><p>A redemption's net cost to the borrower is the collateral removed, at its exchange price at the time (ETH on Coinbase and Bitstamp × the LST rate; the Uniswap price where none is available), minus the debt it repaid; the fee stays in the trove. The value change since compares that collateral with today's price.</p><p>Leverage is collateral value over the trove's equity (collateral value minus debt): the collateral ratio read the other way, and a true leverage only if the borrowed BOLD bought more collateral. The borrowing record comes from every operation on the trove (Liquity's TroveOperation events, read through Etherscan): BOLD borrowed and repaid and collateral added and withdrawn per week, next to the BOLD redeemed from it. A trove is marked as refilling when it was redeemed for at least 10,000 BOLD in the last 30 days and borrowed back at least 80% of it.</p></div>
+                        <div class="text-xs mt-2 leading-relaxed space-y-2" style="color: var(--ink-2)"><p>The collateral ratio and liquidation price use Liquity's own price for the branch, as liquidations do; collateral values use the market price (ETH on Uniswap times the LST's exchange rate). The historical liquidation chance is how often ETH fell as far as the liquidation price requires, counted from Coinbase 1-minute prices since May 2025 for every hourly start and the following 7 or 30 days; it is a record of the past, not a forecast; for wstETH and rETH it assumes the token follows ETH.</p><p>A redemption's net cost to the borrower is the collateral removed, at its exchange price at the time (ETH on Coinbase and Bitstamp × the LST rate; the Uniswap price where none is available), minus the debt it repaid; the fee stays in the trove. The value change since compares that collateral with today's price.</p><p>Leverage is collateral value over the trove's equity (collateral value minus debt): the collateral ratio read the other way, and a true leverage only if the borrowed BOLD bought more collateral. The borrowing record comes from every operation on the trove (Liquity's TroveOperation events, read through Etherscan): BOLD borrowed and repaid and collateral added and withdrawn per week, next to the BOLD redeemed from it. A trove is marked as refilling when it was redeemed for at least 10,000 BOLD in the last 60 days, borrowed back at least 80% of it after its first redemption in that period (borrowing repaid in the same transaction counts 0), and was redeemed at least once in the last 30 days.</p></div>
                     </div>
                     <div class="rounded-xl p-4" style="background: rgba(57,135,229,.06); border: 1px solid rgba(57,135,229,.2)">
                         <div class="mono text-xs" style="color: #8bb8f0">MANAGERS AND PERMISSIONS</div>
@@ -3694,7 +3694,12 @@
         // tvBranchSel: the selected branches by name; empty means all
         let tvBranchSel = new Set(), tvShowZombies = false, tvSort = { key: 'front', dir: 1 }, tvPage = 1;
         const TV_PAGE_SIZE = 30;
-        const REFILL_MIN = 10000, REFILL_SHARE = 0.8;      // "refills": redeemed for at least 10,000 BOLD in 30 days, at least 80% borrowed back
+        // "refills": over the last 60 days, redeemed for at least 10,000 BOLD and at least 80% of it borrowed back after the trove's first
+        // redemption there (netted per transaction), and redeemed in the last 30 days (troveops.json: r60, k60, lr). Data published before
+        // those figures: the 30-day rule (redeemed for at least 10,000 BOLD, at least 80% of it borrowed in those 30 days)
+        const REFILL_MIN = 10000, REFILL_SHARE = 0.8;
+        const refillsOf = (o, end) => !o ? false : o.r60 != null ? o.r60 >= REFILL_MIN && o.k60 >= REFILL_SHARE * o.r60 && o.lr >= end - 30 * 864e5
+            : o.r30 >= REFILL_MIN && o.b30 >= REFILL_SHARE * o.r30;
 
         async function loadTroves(force) {
             if (tv && !force && Date.now() - tv.loadedAt < 5 * 60 * 1000) { loadBatchManagers(); return renderTroves(); }
@@ -3751,10 +3756,9 @@
                 // leverage: collateral value over equity (collateral value minus debt)
                 t.lev = t.debt > 0 && t.collUsd > t.debt ? t.collUsd / (t.collUsd - t.debt) : null;
                 t.levZapper = /Leverage/.test(KNOWN_MANAGERS[t.addManager] || KNOWN_MANAGERS[t.removeManager] || '');
-                // borrowing record (troveops.json): weekly borrowing and collateral, and the last 30 days; refilling when it was
-                // redeemed for at least 10,000 BOLD in 30 days and borrowed back at least 80% of it
+                // borrowing record (troveops.json): weekly borrowing and collateral, the last 30 days, and the 60 days the "refills" tag reads
                 t.ops = ops ? ops.troves[t.key] || { w: [], b30: 0, r30: 0, c30: 0, lastBorrow: null } : null;
-                t.refills = !!t.ops && t.ops.r30 >= REFILL_MIN && t.ops.b30 >= REFILL_SHARE * t.ops.r30;
+                t.refills = refillsOf(t.ops, ops ? ops.ts * 1000 : 0);
             }
             // Redemption record: every hit, by trove and by batch manager (at the time of the hit). One hit is one
             // transaction: a transaction that makes several redemption calls can reach the same trove in each of them,
@@ -4596,7 +4600,7 @@
             const tbody = pageRows.map(t => {
                 const open = tvOpen === t.key;
                 const flags = (t.status === 4 ? '<span class="px-1.5 py-px rounded text-[10px] uppercase tracking-wide" style="background: rgba(250,178,25,.12); color: var(--warn)">zombie</span>' : '')
-                    + (t.refills ? `<span class="px-1.5 py-px rounded text-[10px] uppercase tracking-wide" style="background: rgba(217,89,38,.16); color: #f0a07c" data-tip="Borrowed back ${compact(t.ops.b30)} of the ${compact(t.ops.r30)} BOLD redeemed from it in the last 30 days">refills</span>` : '');
+                    + (t.refills ? `<span class="px-1.5 py-px rounded text-[10px] uppercase tracking-wide" style="background: rgba(217,89,38,.16); color: #f0a07c" data-tip="${t.ops.r60 != null ? `Borrowed back ${compact(t.ops.k60)} of the ${compact(t.ops.r60)} BOLD redeemed from it in the last 60 days, and still being redeemed` : `Borrowed back ${compact(t.ops.b30)} of the ${compact(t.ops.r30)} BOLD redeemed from it in the last 30 days`}">refills</span>` : '');
                 const mgmt = t.mgmt === 'delegated'
                     ? `<span class="px-1.5 py-px rounded text-[10px] uppercase tracking-wide" style="background: rgba(57,135,229,.14); color: #8bb8f0" data-tip="${t.mgr ? `Rate set by batch manager ${esc(t.mgr.address)}` : `Rate set by interest delegate ${esc(t.delegate.account)}`}">delegated</span>`
                     : '<span class="px-1.5 py-px rounded text-[10px] uppercase tracking-wide" style="background: rgba(255,255,255,.06); color: var(--ink-2)" data-tip="Rate set by the owner">self-managed</span>';
@@ -4976,7 +4980,7 @@
                 const hasWeeks = t.ops.w.length || hits.length;
                 borrowing = `<div class="rounded-xl p-4 text-xs min-w-0" style="background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07)">
                     <div class="flex flex-wrap items-baseline justify-between gap-2">
-                        <div class="text-sm font-semibold text-white flex items-center">Borrowing record${infoTip('Every operation of the trove\'s owner (or of whoever the owner allowed) from Liquity\'s TroveOperation events: BOLD borrowed, including the debt taken when the trove was opened, BOLD repaid, including at closing, and collateral added and withdrawn. Upfront fees and liquidations are not counted. The chart sets the BOLD borrowed each week against the BOLD redeemed from the trove: a trove that borrows back what redemptions take keeps its position, and its debt returns to the market. Marked as refilling when it was redeemed for at least 10,000 BOLD in the last 30 days and borrowed back at least 80% of it.', 'Borrowing record')}</div>
+                        <div class="text-sm font-semibold text-white flex items-center">Borrowing record${infoTip('Every operation of the trove\'s owner (or of whoever the owner allowed) from Liquity\'s TroveOperation events: BOLD borrowed, including the debt taken when the trove was opened, BOLD repaid, including at closing, and collateral added and withdrawn. Upfront fees and liquidations are not counted. The chart sets the BOLD borrowed each week against the BOLD redeemed from the trove: a trove that borrows back what redemptions take keeps its position, and its debt returns to the market. Marked as refilling when it was redeemed for at least 10,000 BOLD in the last 60 days, borrowed back at least 80% of it after its first redemption in that period (borrowing repaid in the same transaction counts 0), and was redeemed at least once in the last 30 days.', 'Borrowing record')}</div>
                         ${t.refills ? `<span class="px-1.5 py-px rounded text-[10px] uppercase tracking-wide" style="background: rgba(217,89,38,.16); color: #f0a07c">refills</span>` : ''}
                     </div>
                     <div class="grid gap-x-8 md:grid-cols-2 mt-2">

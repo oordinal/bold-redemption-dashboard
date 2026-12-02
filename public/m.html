@@ -1148,6 +1148,11 @@
         $('homeSearch').q.addEventListener('blur', () => { if (!$('homeSearch').q.value) setTimeout(demoStart, 1500); });
         document.addEventListener('visibilitychange', () => document.hidden ? demoStop() : demoStart());
         // My trove
+        // "refills": over the last 60 days, redeemed for at least 10,000 BOLD and at least 80% of it borrowed back after the trove's first
+        // redemption there (netted per transaction), and redeemed in the last 30 days (troveops.json: r60, k60, lr). Data published before
+        // those figures: the 30-day rule (redeemed for at least 10,000 BOLD, at least 80% of it borrowed in those 30 days)
+        const refillsOf = (o, end) => !o ? false : o.r60 != null ? o.r60 >= 10000 && o.k60 >= 0.8 * o.r60 && o.lr >= end - 30 * 864e5
+            : o.r30 >= 10000 && o.b30 >= 0.8 * o.r30;
         async function loadTroves() {
             if (TV) return TV;
             const [s, ops] = await Promise.all([fetch(DATA.troves).then(r => r.json()), fetch(DATA.troveops).then(r => r.ok ? r.json() : null).catch(() => null)]);
@@ -1163,7 +1168,7 @@
             troves.forEach(t => { t.system = t.front == null ? null : t.b.share > 0 ? t.front / t.b.share : Infinity; });
             const fees = new Map(s.managers.map(m => [`${m.branch}:${m.address.toLowerCase()}`, m.fee]));
             troves.forEach(t => { t.ops = ops?.troves?.[`${t.branch}:${t.id}`] || null; t.fee = t.batchManager ? fees.get(`${t.branch}:${t.batchManager.toLowerCase()}`) || 0 : 0;
-                t.refills = !!t.ops && t.ops.r30 >= 10000 && t.ops.b30 >= 0.8 * t.ops.r30;
+                t.refills = refillsOf(t.ops, ops ? ops.ts * 1000 : 0);
                 const z = t.status === 4 && M.zombies?.[`${t.branch}:${t.id}`]; t.before = z ? { ts: z[0], debt: z[1], coll: z[2] } : null; });
             TV = { s, troves, weeks: s.weeks || { typical: M.activity.typicalWeek, busiest: M.activity.busiestWeek } }; return TV;
         }
@@ -1300,7 +1305,7 @@
             const activity = o ? `<div class="sec"><div class="sec-title">Last 30 days</div>
                     ${line('Borrowed', `${compact(o.b30)} BOLD`)}${line('Redeemed', `${compact(o.r30)} BOLD`)}${line('Collateral added', `${fmt(o.c30, 3)} ${b.name}`)}
                     ${line('Last borrowing', o.lastBorrow ? daysAgo(o.lastBorrow / 1000) : 'none recorded')}
-                    ${t.refills ? `<p class="text-[12px] mt-2" style="color: #f0a07c">Refills: borrowed back most of what was redeemed in the last 30 days.</p>` : ''}</div>` : '';
+                    ${t.refills ? `<p class="text-[12px] mt-2" style="color: #f0a07c">Refills: borrowed back most of what was redeemed from it in the last 60 days, and still being redeemed.</p>` : ''}</div>` : '';
             const nextFree = (t.lastRateChange || 0) + 7 * 86400;
             const info = `<button type="button" aria-label="What this shows" aria-expanded="false" onclick="const p = this.closest('[data-q]').querySelector('[data-qinfo]'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', !p.hidden)" class="tap w-6 h-6 -my-1 rounded-full grid place-items-center text-[12px] font-semibold" style="background: rgba(255,255,255,.07); color: var(--ink-2)">i</button>`;
             const queue = t.front == null ? `<div class="rounded-2xl p-4 text-[13px]" style="background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); color: var(--ink-2)">Not in the redemption queue: zombie troves are skipped by redemptions until their debt is brought back to at least 2,000 BOLD.${t.before ? `<div class="mt-2">Before the redemptions of ${dayOf(t.before.ts, true)}: <span class="mono" style="color: var(--ink-1)">${t.before.debt < 1e5 ? fmt(t.before.debt, 0) : compact(t.before.debt)} BOLD</span> debt and <span class="mono" style="color: var(--ink-1)">${fmt(t.before.coll, 3)} ${b.name}</span> collateral.${t.debt < 1 ? ` The redemptions cancelled all of its debt; the <span class="mono" style="color: var(--ink-1)">${fmt(t.coll, 3)} ${b.name}</span> left stays in the trove until it is closed or its debt is brought back to at least 2,000 BOLD.` : ''}</div>` : ''}</div>`
