@@ -18,6 +18,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/branches",
+      "destination": "/index.html"
+    },
+    {
       "source": "/methodology",
       "destination": "/index.html"
     },

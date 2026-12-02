@@ -15,7 +15,7 @@
                 if (p === '/methodology' || h === '#how') return;
                 // the older forms of the links: #troves and #troves/<search>
                 if (h.startsWith('#troves/') && !params.get('q')) params.set('q', decodeURIComponent(h.slice(8)));
-                const tab = p === '/redemptions' ? '#redemptions' : p === '/troves' || h.startsWith('#troves') ? '#trove' : '';
+                const tab = p === '/redemptions' ? '#redemptions' : p === '/branches' ? '#branches' : p === '/troves' || h.startsWith('#troves') ? '#trove' : '';
                 const qs = params.toString();
                 location.replace(`/m${qs ? `?${qs}` : ''}${tab}`);
             } catch { /* keep this page */ }
@@ -298,23 +298,96 @@
         /* Redemptions by pool: one bar per pool, its part bought for redemptions (as thin as .share-bar) */
         .pv-bar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.06); }
         .pv-bar > span { height: 100%; }
+
+        /* ================= The look shared with the phone page: sections without panels, the sticky blurred bar, the BOLD token ================= */
+        body { background: radial-gradient(900px 620px at 0% -10%, rgba(57,135,229,.17), transparent 60%), radial-gradient(760px 480px at 100% 0%, rgba(25,158,112,.055), transparent 60%), #07090d !important;
+            background-attachment: fixed !important; }
+        /* sections without panels: a hairline above each, as on the phone */
+        main .card { background: none !important; border: 0 !important; border-top: 1px solid rgba(255,255,255,.075) !important; border-radius: 0 !important;
+            box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+        main .card::before, main .card::after { display: none !important; }
+        main h2.font-semibold, main h2.text-lg { font-size: 18px !important; letter-spacing: -.01em; }
+        /* figures as plain tiles (no boxes) */
+        #bmTiles > div, #dcTiles > div { background: none !important; border: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+        /* the title of each tab */
+        .dk-title h1 { font-size: 30px; font-weight: 600; letter-spacing: -.02em; }
+        .dk-title p { font-size: 14px; color: var(--muted); margin-top: 6px; max-width: 60rem; }
+        .dk-title p:first-child { margin-top: 0; }
+        /* the site bar: sticky and blurred, as the phone's menu; icon tabs, a lit line under the tab shown */
+        /* the bar's background is a layer across the whole window (the content stays at the page's width); it shows only once the page
+           has scrolled: the page's own background, darkened a little and blurred, with no edge of its own */
+        html { overflow-x: clip; }
+        .dk-head { position: sticky; top: 0; z-index: 45; margin: -1rem -1rem 2rem; padding: 14px 1rem; isolation: isolate; }
+        .dk-head::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw);
+            background: rgba(7,9,13,0); transition: background .3s ease, -webkit-backdrop-filter .3s ease, backdrop-filter .3s ease; }
+        .dk-head.scrolled::before { background: linear-gradient(180deg, rgba(7,9,13,.62), rgba(7,9,13,.42)); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+            -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent); bottom: -14px; }
+        @media (min-width: 768px) { .dk-head { margin: -2rem -2rem 2.25rem; padding: 14px 2rem; } }
+        .sitetabs.card { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 6px !important; }
+        .sitetab { display: inline-flex !important; align-items: center; gap: 8px; padding: 8px 12px !important; font-size: 14px !important; }
+        .sitetab svg { width: 19px; height: 19px; flex: none; }
+        .sitetab[aria-current="page"] { color: #fff !important; }
+        .sitetab[aria-current="page"] svg { stroke: url(#dockGrad); }
+        .sitetab-glide { top: auto !important; bottom: -15px !important; height: 3px !important; border-radius: 3px 3px 0 0 !important;
+            background: linear-gradient(90deg, #46e3f2, #2d7bff) !important; box-shadow: 0 0 14px rgba(70,227,242,.6) !important; }
+        /* the update status: the pulsing dot and the text, without a pill */
+        #syncPill.card { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 !important; }
+        #view-how .card > .absolute.rounded-full { display: none; }
+        #glossary > div, #view-how .grid > .rounded-xl { background: none !important; border: 0 !important; border-top: 1px solid rgba(255,255,255,.07) !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+        .lp-expand { display: none; } #lpTvResults.lp-collapsed .lp-expand { display: inline; } #lpTvResults.lp-collapsed .lp-sel { display: none; }
+        #lpTvResults.lp-collapsed > :not(:first-child) { display: none; }
+        .lp-icon-plain { width: auto; height: auto; place-items: start; border-radius: 0; } .lp-door:hover .lp-icon-plain { transform: none; box-shadow: none; }
+        main .card.no-rule, #btCard, #bsCard { border-top: 0 !important; }
+        .lp-figs > div:nth-child(2n+1) { padding-left: 0; }
+        @media (min-width: 1024px) { .lp-figs > div:nth-child(2n+1) { padding-left: 20px; } .lp-figs > div:nth-child(4n+1) { padding-left: 0; } }
+        /* figures as one grid: lines between the cells only */
+        .figgrid { gap: 0 !important; }
+        .figgrid > .card { border-top: 0 !important; padding: 18px 20px !important; border-right: 1px solid rgba(255,255,255,.06) !important; border-bottom: 1px solid rgba(255,255,255,.06) !important; }
+        .figgrid > .card:nth-child(4n) { border-right: 0 !important; }
+        .figgrid > .card:nth-child(4n+1) { padding-left: 0 !important; }
+        #stats > .card:nth-last-child(-n+4), #tvMarket > .card { border-bottom: 0 !important; }
+        /* Branches: the three branches side by side, as the phone's cards */
+        .brcol { padding-right: 24px; } .brcol:last-child { padding-right: 0; } .brcol + .brcol { border-left: 1px solid rgba(255,255,255,.06); padding-left: 24px; }
+        .brfigs { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+        @media (min-width: 1280px) { .brcol { padding-right: 44px; } .brcol + .brcol { padding-left: 44px; } .brfigs { grid-template-columns: max-content max-content; column-gap: 40px; } }
+        @media (max-width: 1023px) { .brcol { padding-right: 0; } .brcol + .brcol { border-left: 0; padding-left: 0; } }
+        .brbar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; } .brbar > span { display: block; height: 100%; border-radius: 999px; }
+        /* the redemption and trove lists at the page's width: closer columns */
+        #feedHead th, #redemptionFeed > tr.feed-row > td, #tvHead th, #tvRows > tr.feed-row > td { padding-left: 7px !important; padding-right: 7px !important; }
+        main:not(#view-home) .grid:not(.figgrid):has(> .card) { column-gap: 3.5rem !important; }
+        /* sections side by side: one line across the row (on the row, not on each section, which the gap between them would break) */
+        @media (min-width: 1024px) {
+            main:not(#view-home) .grid:not(.figgrid):has(> .card) { border-top: 1px solid rgba(255,255,255,.075); }
+            main:not(#view-home) .grid:not(.figgrid):has(> .card) > .card { border-top: 0 !important; }
+        }
+        .grid.no-rule { border-top: 0 !important; } .grid.no-rule > .card { border-top: 0 !important; }
+        /* the BOLD token instead of the word, in the large figures */
+        .bold-ico { display: inline-block; width: .8em; height: .8em; margin-left: .24em; vertical-align: -.06em; flex: none; }
+        /* Branches tab: the debt bridge (as on the phone) */
+        .bhead { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 30px; }
+        .bhead .bk, #spSplit .bk, #spTitle .bk { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+        #spSplit > * + * { margin-top: 14px !important; }
+        .bhead.sp2 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; row-gap: 26px; column-gap: 28px; }
+        .bhead .bv { font-size: 24px; font-weight: 600; margin-top: 4px; } .bhead .bs, #spSplit .bs, #spTitle .bs { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
     </style>
 </head>
 <body class="min-h-screen p-4 md:p-8">
-    <div class="max-w-[1500px] mx-auto">
-        <header class="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 md:grid md:grid-cols-[1fr_auto_1fr]">
+    <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="dockGrad" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="#46e3f2"/><stop offset="1" stop-color="#2d7bff"/></linearGradient></defs></svg>
+    <div class="max-w-[1240px] mx-auto">
+        <header class="dk-head flex flex-wrap items-center justify-between gap-x-4 gap-y-3 md:grid md:grid-cols-[1fr_auto_1fr]">
             <a href="/" class="site-logo md:justify-self-start" data-nav="home" aria-label="boldbot.io home">
                 <img src="/boldbot-logo-v4.svg" alt="boldbot.io" width="1148" height="204" class="logo h-8 md:h-9 w-auto">
             </a>
             <nav class="sitetabs card order-last md:order-none w-full md:w-auto justify-center" aria-label="Site">
                 <span class="sitetab-glide" id="tabGlide" aria-hidden="true"></span>
-                <a href="/redemptions" class="sitetab" data-nav="dashboard">Redemptions</a>
-                <a href="/troves" class="sitetab" data-nav="troves">Troves</a>
-                <a href="/methodology" class="sitetab" data-nav="how">Methodology</a>
+                <a href="/redemptions" class="sitetab" data-nav="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16.5v-4"/><path d="M12 16.5V6"/><path d="M17 16.5v-7"/></svg>Redemptions</a>
+                <a href="/troves" class="sitetab" data-nav="troves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/><path d="M9.5 6H20M9.5 12H20M9.5 18H16"/></svg>Troves</a>
+                <a href="/branches" class="sitetab" data-nav="branches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="2.5"/><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="m10.7 8.2-3.9 7M13.3 8.2l3.9 7M8 17.5h8"/></svg>Branches</a>
+                <a href="/methodology" class="sitetab" data-nav="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8.5 7.5h7M8.5 11h5"/></svg>Methodology</a>
             </nav>
             <div class="flex items-center gap-3 md:justify-self-end">
-                <div id="syncPill" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm card">
-                    <span id="syncDot" class="dot" style="color: var(--muted); background: currentColor"></span>
+                <div id="syncPill" class="flex items-center gap-2.5 text-sm card">
+                    <span class="relative flex w-2 h-2"><span id="syncPing" class="absolute inline-flex h-full w-full rounded-full opacity-60 animate-ping" style="color: var(--muted); background: currentColor"></span><span id="syncDot" class="dot relative" style="color: var(--muted); background: currentColor"></span></span>
                     <span id="syncStatus" class="mono text-xs" style="color: var(--ink-2)">connecting…</span>
                 </div>
                 <button id="syncBtn" class="px-4 py-2 rounded-lg text-sm font-medium transition disabled:opacity-50 hover:brightness-110"
@@ -326,18 +399,18 @@
 
         <!-- ================================================================ Home page -->
         <main id="view-home" class="hidden">
-        <div class="max-w-[1180px] mx-auto">
-            <section class="text-center mt-6 md:mt-10 lp-fade">
+        <div class="max-w-[1240px] mx-auto">
+            <section class="text-center mt-12 md:mt-24 lp-fade">
                 <h1 class="text-3xl md:text-5xl font-semibold tracking-tight max-w-4xl mx-auto leading-[1.1]" style="text-wrap: balance">Trove explorer and redemption tracker for Liquity V2</h1>
                 <p class="mt-5 max-w-4xl mx-auto text-base md:text-lg leading-relaxed" style="color: var(--ink-2)"><span class="block lg:whitespace-nowrap">Follow BOLD redemptions and see where your trove stands in the queue.</span><span class="block lg:whitespace-nowrap">Get Boldbot Telegram alerts on batch rate changes and debt in front for any trove.</span></p>
             </section>
 
             <!-- Redemption conditions: the last 24 hours against the last 180 days, and BOLD against $1 with how often a redemption followed -->
-            <section class="card mt-12 md:mt-14 p-5 md:p-6 lp-fade d1">
+            <section class="card no-rule mt-12 md:mt-16 p-5 md:p-6 lp-fade d1">
                 <div class="kicker">Redemption conditions</div>
                 <div class="text-xs mt-1 mono" style="color: var(--muted)" id="lpAsOf">&nbsp;</div>
                 <div id="lpFlag"></div>
-                <div class="grid lg:grid-cols-2 gap-x-10 gap-y-8 mt-5">
+                <div class="grid lg:grid-cols-2 gap-x-20 gap-y-8 mt-5">
                     <div>
                         <div class="text-sm font-semibold text-white">Redemption activity <span class="font-normal whitespace-nowrap" style="color: var(--muted)">· last 24 h</span></div>
                         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-3"><span class="mono text-3xl font-semibold" id="lpActBold">–</span><span class="text-sm" style="color: var(--ink-2)" id="lpActSub"></span></div>
@@ -362,35 +435,37 @@
             </section>
 
             <!-- Headline figures: the state now (latest trove snapshot), then the last 7 days with the Redemptions tab's definitions -->
-            <section class="card mt-8 overflow-hidden lp-fade d1"><div class="lp-figs" id="lpFigs"></div></section>
+            <section class="card no-rule mt-12 md:mt-14 overflow-hidden lp-fade d1"><div class="lp-figs" id="lpFigs"></div></section>
 
-            <section class="grid lg:grid-cols-2 gap-8 mt-8">
+            <section class="grid lg:grid-cols-2 gap-x-20 gap-y-8 mt-16 md:mt-20 items-start">
                 <!-- Troves: search by owner or trove ID; until then, examples from the open troves play by themselves -->
-                <div class="card lp-door lp-green p-6 md:p-7 flex flex-col lp-fade d2" id="lpTroveCard">
+                <div class="card no-rule lp-door lp-green p-6 md:p-7 flex flex-col lp-fade d2" id="lpTroveCard">
                     <div class="flex items-center justify-between">
                         <div class="kicker" style="color: var(--good)">Troves</div>
                         <span class="mono text-[11px]" style="color: var(--muted)">snapshot after every update</span>
                     </div>
                     <h2 class="text-xl md:text-2xl font-semibold mt-2">Where does your trove stand?</h2>
                     <p class="text-sm mt-2 leading-relaxed" style="color: var(--ink-2)">Its place in the redemption queue, the debt in front of it and how far a typical and the busiest week of redemptions would reach. Follow any trove on Telegram: an alert when it is redeemed, or when the queue in front of it changes.</p>
-                    <form id="lpTvForm" class="lp-field flex items-center gap-2 p-1.5 pl-4 mt-5">
+                    <div id="lpFindBy" class="inline-flex self-start gap-1 p-1 rounded-lg mt-5" style="background: rgba(255,255,255,.03)" role="group" aria-label="Find by"></div>
+                    <form id="lpTvForm" class="lp-field flex items-center gap-2 p-1.5 pl-4 mt-3">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted); flex: none" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                         <input id="lpTvQ" class="flex-1 min-w-0 bg-transparent outline-none text-sm py-2 mono placeholder:text-[color:var(--muted)]" autocomplete="off" spellcheck="false" placeholder="Owner address or trove ID" aria-label="Owner address or trove ID">
                         <button type="submit" class="lp-btn" style="background: #199e70; box-shadow: 0 10px 30px -12px rgba(25,158,112,.8)"><span class="hidden sm:inline">Find trove</span><span class="sm:hidden">Find</span></button>
                     </form>
+                    <div id="lpTvPick" class="mt-5" hidden></div>
                     <div id="lpTvResults" class="mt-5 space-y-3" hidden></div>
                     <div id="lpTvExample" class="mt-5 flex-1 flex flex-col" aria-live="off"></div>
                     <a href="/troves" data-nav="troves" class="lp-go inline-flex items-center gap-2 pt-6 text-sm font-semibold" style="color: var(--good)">Watch the queue <span>→</span></a>
                 </div>
                 <!-- Latest redemptions and the weekly volume -->
-                <div class="card lp-door lp-blue p-6 md:p-7 flex flex-col lp-fade d2" id="lpFeedCard">
+                <div class="card no-rule lp-door lp-blue p-6 md:p-7 flex flex-col lp-fade d2 lg:sticky lg:top-20" id="lpFeedCard">
                     <div class="flex items-center justify-between">
                         <div class="kicker" style="color: #8bb8f0">Redemptions</div>
                         <span class="mono text-[11px]" style="color: var(--muted)">net profit</span>
                     </div>
                     <h2 class="text-xl md:text-2xl font-semibold mt-2">Latest redemptions</h2>
                     <div id="lpFeed" class="mt-3 mb-5 divide-y divide-white/5"></div>
-                    <div class="mt-auto pt-4" style="border-top: 1px solid rgba(255,255,255,.06)">
+                    <div class="pt-4" style="border-top: 1px solid rgba(255,255,255,.06)">
                         <div class="flex items-center justify-between mb-2"><div class="kicker">BOLD redeemed per week</div><span class="mono text-[11px]" style="color: var(--muted)">26 weeks</span></div>
                         <div id="lpWeeks"></div>
                     </div>
@@ -399,25 +474,26 @@
             </section>
 
             <!-- Telegram alerts: what the bot sends and answers, with example messages in the bot's formats -->
-            <section class="card p-6 md:p-8 mt-8 lp-fade d2" id="lpTelegram">
-                <div class="grid lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-12 items-center">
-                    <div>
-                        <div class="kicker" style="color: #8bb8f0">Telegram alerts</div>
+            <section class="card no-rule p-6 md:p-8 mt-16 md:mt-20 lp-fade d2" id="lpTelegram">
+                <div class="grid lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-12 items-stretch">
+                    <!-- the text as one block beside the chat: from its top edge to its bottom edge -->
+                    <div class="flex flex-col justify-between gap-7">
+                        <div><div class="kicker" style="color: #8bb8f0">Telegram alerts</div>
                         <h2 class="text-xl md:text-2xl font-semibold mt-2 flex items-center gap-2.5">Follow any trove with Boldbot<svg viewBox="0 0 24 24" class="w-5 h-5 md:w-6 md:h-6 shrink-0" fill="none" stroke="#8bb8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></h2>
-                        <p class="text-sm mt-2 leading-relaxed" style="color: var(--ink-2)">Find a trove, tap <b class="text-white">Alerts on Telegram</b> and then <b class="text-white">Start</b> in the bot. Up to 20 troves per chat, yours or any other.</p>
-                        <div class="grid sm:grid-cols-2 gap-x-6 gap-y-4 mt-6">
+                        <p class="text-sm mt-2 leading-relaxed" style="color: var(--ink-2)">Find a trove, tap <b class="text-white">Alerts on Telegram</b> and then <b class="text-white">Start</b> in the bot. Up to 20 troves per chat, yours or any other.</p></div>
+                        <div class="grid sm:grid-cols-2 gap-x-6 gap-y-5">
                             <div class="lp-feature"><span class="lp-ficon" aria-hidden="true">↑</span><div><div class="text-sm font-semibold text-white">The queue ahead moves</div><div class="text-xs mt-0.5 leading-relaxed" style="color: var(--muted)">A batch in front moves its rate above the trove, with the new debt in front.</div></div></div>
                             <div class="lp-feature"><span class="lp-ficon" aria-hidden="true">%</span><div><div class="text-sm font-semibold text-white">The batch rate changes</div><div class="text-xs mt-0.5 leading-relaxed" style="color: var(--muted)">The manager's new rate and what it costs the trove per year.</div></div></div>
                             <div class="lp-feature"><span class="lp-ficon" aria-hidden="true">↓</span><div><div class="text-sm font-semibold text-white">Redemptions reach it</div><div class="text-xs mt-0.5 leading-relaxed" style="color: var(--muted)">The trove or its batch is redeemed against: debt repaid and the result for the trove.</div></div></div>
                             <div class="lp-feature"><span class="lp-ficon" aria-hidden="true">⇄</span><div><div class="text-sm font-semibold text-white">Its status changes</div><div class="text-xs mt-0.5 leading-relaxed" style="color: var(--muted)">It joins or leaves a batch, becomes a zombie or closes.</div></div></div>
                         </div>
-                        <div class="flex flex-wrap gap-x-5 gap-y-2 mt-6 pt-5 text-xs" style="border-top: 1px solid rgba(255,255,255,.06); color: var(--muted)">
+                        <div class="flex flex-wrap gap-x-5 gap-y-2 pt-5 text-xs" style="border-top: 1px solid rgba(255,255,255,.06); color: var(--muted)">
                             <span><span class="lp-cmd">/status</span> state of your troves</span>
                             <span><span class="lp-cmd">/safe</span> lowest rate in the green</span>
                             <span><span class="lp-cmd">/digest</span> daily, weekly or monthly summary</span>
                         </div>
-                        <div class="flex flex-wrap items-center gap-3 mt-6"><button type="button" class="lp-btn" id="lpTgFind" style="font-size: 13px; padding: 8px 14px; background: var(--series-1); box-shadow: 0 10px 30px -12px rgba(57,135,229,.8)">Find a trove to follow</button></div>
-                        <p class="text-[11px] mt-4" style="color: #6c6b66">Alerts arrive up to about 30 minutes after a change on chain and are for information only.</p>
+                        <div><div class="flex flex-wrap items-center gap-3"><button type="button" class="lp-btn" id="lpTgFind" style="font-size: 13px; padding: 8px 14px; background: var(--series-1); box-shadow: 0 10px 30px -12px rgba(57,135,229,.8)">Find a trove to follow</button></div>
+                        <p class="text-[11px] mt-4" style="color: #6c6b66">Alerts arrive up to about 30 minutes after a change on chain and are for information only.</p></div>
                     </div>
                     <div class="rounded-2xl overflow-hidden" style="background: #0c1017; border: 1px solid rgba(255,255,255,.07)">
                         <div class="flex items-center gap-2.5 px-4 py-3" style="border-bottom: 1px solid rgba(255,255,255,.06); background: rgba(255,255,255,.02)">
@@ -446,23 +522,23 @@
             </section>
 
             <!-- The three sections -->
-            <section class="grid md:grid-cols-3 gap-6 mt-14 md:mt-20">
-                <a href="/redemptions" data-nav="dashboard" class="card lp-door lp-blue p-6 flex flex-col">
-                    <span class="lp-icon" style="background: rgba(57,135,229,.14); color: #8bb8f0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+            <section class="grid md:grid-cols-3 gap-6 mt-16 md:mt-24">
+                <a href="/redemptions" data-nav="dashboard" class="card no-rule lp-door lp-blue p-6 flex flex-col">
+                    <span class="lp-icon lp-icon-plain" style="color: #8bb8f0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16.5v-4"/><path d="M12 16.5V6"/><path d="M17 16.5v-7"/></svg></span>
                     <div class="kicker mt-5" style="color: #8bb8f0">Redemptions</div>
                     <h3 class="text-lg font-semibold mt-1">Bots, profit and operators</h3>
                     <p class="text-sm mt-2 leading-relaxed" style="color: var(--ink-2)">Weekly volume and profit, the bot leaderboard, each transaction's breakdown and the operators behind them.</p>
                     <span class="lp-go inline-flex items-center gap-2 mt-auto pt-5 text-sm font-semibold" style="color: #8bb8f0">Open <span>→</span></span>
                 </a>
-                <a href="/troves" data-nav="troves" class="card lp-door lp-green p-6 flex flex-col">
-                    <span class="lp-icon" style="background: rgba(52,211,153,.12); color: var(--good)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="9" width="5" height="6" rx="1"/><rect x="9.5" y="9" width="5" height="6" rx="1"/><rect x="17" y="9" width="5" height="6" rx="1"/></svg></span>
+                <a href="/troves" data-nav="troves" class="card no-rule lp-door lp-green p-6 flex flex-col">
+                    <span class="lp-icon lp-icon-plain" style="color: var(--good)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/><path d="M9.5 6H20M9.5 12H20M9.5 18H16"/></svg></span>
                     <div class="kicker mt-5" style="color: var(--good)">Troves</div>
                     <h3 class="text-lg font-semibold mt-1">The redemption queue</h3>
                     <p class="text-sm mt-2 leading-relaxed" style="color: var(--ink-2)">Every active trove in redemption order: debt in front, typical and busiest redemption week, batches ahead and borrowing record.</p>
                     <span class="lp-go inline-flex items-center gap-2 mt-auto pt-5 text-sm font-semibold" style="color: var(--good)">Explore <span>→</span></span>
                 </a>
-                <a href="/methodology" data-nav="how" class="card lp-door lp-violet p-6 flex flex-col">
-                    <span class="lp-icon" style="background: rgba(143,107,255,.14); color: #b9a4ff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h11l5 5v11H4z"/><path d="M14 4v6h6M8 14h8M8 17h5"/></svg></span>
+                <a href="/methodology" data-nav="how" class="card no-rule lp-door lp-violet p-6 flex flex-col">
+                    <span class="lp-icon lp-icon-plain" style="color: #b9a4ff"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8.5 7.5h7M8.5 11h5"/></svg></span>
                     <div class="kicker mt-5" style="color: #b9a4ff">Methodology</div>
                     <h3 class="text-lg font-semibold mt-1">How it is measured</h3>
                     <p class="text-sm mt-2 leading-relaxed" style="color: var(--ink-2)">How redemptions work, from the protocol's mechanics to the bots' profit model, and the data sources behind every figure.</p>
@@ -473,9 +549,9 @@
         </main>
 
         <main id="view-dashboard" class="hidden">
-        <section id="stats" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"></section>
+        <section id="stats" class="figgrid grid grid-cols-2 md:grid-cols-4 mb-10"></section>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid no-rule grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="card lg:col-span-2 p-5 md:p-6">
                 <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
                     <h2 class="font-semibold">BOLD price before each redemption</h2>
@@ -500,7 +576,7 @@
             </div>
         </div>
 
-        <div class="card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 mt-6">
+        <div class="card no-rule flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 mt-6">
             <span class="kicker">Chart range</span>
             <div id="rangePresets" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)" role="group" aria-label="Chart time range">
                 <button class="seg" data-range="1m">1M</button>
@@ -521,7 +597,7 @@
             <span class="text-xs lg:ml-auto" style="color: var(--muted)">Applies to the charts, the bot leaderboard and the cards below.</span>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+        <div class="grid no-rule grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
             <div class="card p-5 md:p-6">
                 <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
                     <h2 class="font-semibold">Weekly BOLD redeemed</h2>
@@ -680,8 +756,6 @@
                 <b style="color: var(--ink-2)">Discount</b> BOLD below $1 ·
                 <b style="color: var(--ink-2)">Oracle gap</b> collateral market price above Liquity's redemption price ·
                 <b style="color: var(--ink-2)">Gross</b> estimated profit: collateral at the ETH price when the redemption executed, minus BOLD at its price in the block before ·
-                <b style="color: var(--ink-2)">Gas</b> base fee burned ·
-                <b style="color: var(--ink-2)">Tip</b> priority fee + direct coinbase payment to the builder ·
                 <b style="color: var(--ink-2)">Margin</b> net profit over BOLD purchase cost.
             </p>
             <div class="flex flex-wrap items-center gap-4 text-xs mb-4" style="color: var(--ink-2)">
@@ -705,64 +779,11 @@
 
         <main id="view-troves" class="hidden space-y-6">
             <!-- the two rows of tiles 16 px apart, as the tiles on the Redemptions tab -->
-            <div class="space-y-4">
-                <section id="tvCounts" class="grid grid-cols-2 md:grid-cols-4 gap-4"></section>
-                <section id="tvMarket" class="grid grid-cols-2 md:grid-cols-4 gap-4"></section>
+            <div>
+                <section id="tvCounts" class="figgrid grid grid-cols-2 md:grid-cols-4"></section>
+                <section id="tvMarket" class="figgrid grid grid-cols-2 md:grid-cols-4"></section>
             </div>
-            <section id="tvBranches" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></section>
-            <!-- Branch trends and the card beside it: the same columns and gap as the branch cards above; the two cards share their rows
-                 (title, description, switches, content) so the switches line up whatever the length of the descriptions. Each card becomes a grid
-                 (display) only when it is shown: the grid class would otherwise override hidden -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <section id="btCard" class="card p-5 md:p-6 hidden lg:col-span-2 min-w-0 grid-rows-subgrid row-span-4 gap-y-0" aria-labelledby="btTitle" style="background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015) 640px)">
-                    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-                        <h2 id="btTitle" class="font-semibold flex items-center">Branch trends<span id="btInfo" class="inline-flex items-center"></span></h2>
-                        <span id="btAsOf" class="text-xs mono" style="color: var(--muted)"></span>
-                    </div>
-                    <p id="btSub" class="text-xs max-w-4xl" style="color: var(--muted)"></p>
-                    <div class="flex flex-wrap items-center gap-3 mt-4">
-                        <div id="btView" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)" role="group" aria-label="Measure"></div>
-                        <div id="btRange" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)" role="group" aria-label="Period"></div>
-                    </div>
-                    <div class="mt-4 min-w-0">
-                        <div class="relative h-64"><canvas id="btChart" role="img" aria-label="Branch trends over time"></canvas></div>
-                        <div id="btLegend" class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] mt-3" style="color: var(--ink-2)"></div>
-                    </div>
-                </section>
-                <section id="bsCard" class="card p-5 md:p-6 hidden min-w-0 grid-rows-subgrid row-span-4 gap-y-0" aria-labelledby="bsTitle" style="background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015) 640px)">
-                    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-                        <h2 id="bsTitle" class="font-semibold flex items-center"></h2>
-                        <span id="bsCorner" class="text-xs mono" style="color: var(--muted)"></span>
-                    </div>
-                    <p id="bsSub" class="text-xs" style="color: var(--muted)"></p>
-                    <div class="flex flex-wrap items-center gap-3 mt-4">
-                        <div id="bsView" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)" role="group" aria-label="Measure"></div>
-                    </div>
-                    <div id="bsBody" class="mt-3 min-w-0 flex flex-col"></div>
-                </section>
-            </div>
-            <!-- Debt concentration: the largest troves that together hold 80% of the debt (the top 3 first) -->
-            <section id="dcCard" class="card p-5 md:p-6 hidden" aria-labelledby="dcTitle">
-                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-                    <h2 id="dcTitle" class="font-semibold">Debt concentration</h2>
-                    <span id="dcAsOf" class="text-xs mono" style="color: var(--muted)"></span>
-                </div>
-                <p class="text-xs max-w-4xl" style="color: var(--muted)">The largest troves that together hold 80% of the BOLD debt. Select one to open it in the
-                    trove list below.</p>
-                <div class="flex flex-wrap items-center gap-3 mt-4">
-                    <div id="dcBranch" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)" role="group" aria-label="Branch"></div>
-                </div>
-                <div id="dcTiles" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5"></div>
-                <div id="dcBar" class="mt-6"></div>
-                <div class="overflow-x-auto scroll rounded-lg mt-5" style="border: 1px solid rgba(255,255,255,.06)">
-                    <table class="w-full text-left text-[13px] whitespace-nowrap">
-                        <thead style="color: var(--muted)"><tr id="dcHead" class="text-[11px] uppercase tracking-wider"></tr></thead>
-                        <tbody id="dcRows"></tbody>
-                    </table>
-                </div>
-                <button id="dcMore" type="button" class="hidden block mx-auto mt-3 px-4 py-2 text-sm font-medium hover:underline" style="color: #8bb8f0"></button>
-            </section>
-            <section id="bmCard" class="card p-5 md:p-6 hidden" aria-labelledby="bmTitle" style="background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015) 640px)">
+            <section id="bmCard" class="card no-rule p-5 md:p-6 hidden" aria-labelledby="bmTitle" style="background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015) 640px)">
                 <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
                     <h2 id="bmTitle" class="font-semibold flex items-center">Batch Manager monitor<span id="bmInfo" class="inline-flex items-center"></span></h2>
                     <span id="bmAsOf" class="text-xs mono" style="color: var(--muted)"></span>
@@ -797,7 +818,7 @@
                 </div>
                 <div id="tvPortfolio"></div>
             </section>
-            <section class="card p-5 md:p-6">
+            <section class="card no-rule p-5 md:p-6">
                 <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
                     <h2 class="font-semibold">Troves</h2>
                     <span id="tvCount" class="text-xs mono" style="color: var(--muted)"></span>
@@ -819,6 +840,82 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
                     <span id="tvRange" class="text-xs mono" style="color: var(--muted)"></span>
                     <nav id="tvPager" class="flex flex-wrap items-center gap-1" aria-label="Trove pages"></nav>
+                </div>
+            </section>
+        </main>
+
+        <main id="view-branches" class="hidden space-y-6">
+            <section id="tvBranches" class="hidden"></section>
+            <section id="brCards" class="grid grid-cols-1 lg:grid-cols-3 gap-y-10"></section>
+            <!-- Branch trends and the card beside it: the same columns and gap as the branch cards above; the two cards share their rows
+                 (title, description, switches, content) so the switches line up whatever the length of the descriptions. Each card becomes a grid
+                 (display) only when it is shown: the grid class would otherwise override hidden -->
+            <div class="grid no-rule grid-cols-1 lg:grid-cols-3 gap-y-4 gap-x-14" style="margin-top: 4rem">
+                <section id="btCard" class="card p-5 md:p-6 hidden lg:col-span-2 min-w-0 grid-rows-subgrid row-span-4 gap-y-0" aria-labelledby="btTitle" style="background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015) 640px)">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+                        <h2 id="btTitle" class="font-semibold flex items-center">Branch trends<span id="btInfo" class="inline-flex items-center"></span></h2>
+                        <span id="btAsOf" class="text-xs mono" style="color: var(--muted)"></span>
+                    </div>
+                    <p id="btSub" class="text-xs max-w-4xl" style="color: var(--muted)"></p>
+                    <div class="flex flex-wrap items-center gap-3 mt-4">
+                        <div id="btView" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)" role="group" aria-label="Measure"></div>
+                        <div id="btRange" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)" role="group" aria-label="Period"></div>
+                    </div>
+                    <div class="mt-4 min-w-0">
+                        <div class="relative h-64"><canvas id="btChart" role="img" aria-label="Branch trends over time"></canvas></div>
+                        <div id="btLegend" class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] mt-3" style="color: var(--ink-2)"></div>
+                    </div>
+                </section>
+                <section id="bsCard" class="card p-5 md:p-6 hidden min-w-0 grid-rows-subgrid row-span-4 gap-y-0" aria-labelledby="bsTitle" style="background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015) 640px)">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+                        <h2 id="bsTitle" class="font-semibold flex items-center"></h2>
+                        <span id="bsCorner" class="text-xs mono" style="color: var(--muted)"></span>
+                    </div>
+                    <p id="bsSub" class="text-xs" style="color: var(--muted)"></p>
+                    <div class="flex flex-wrap items-center gap-3 mt-4">
+                        <div id="bsView" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)" role="group" aria-label="Measure"></div>
+                    </div>
+                    <div id="bsBody" class="mt-3 min-w-0 flex flex-col"></div>
+                </section>
+            </div>
+            <!-- Debt concentration: the largest troves that together hold 80% of the debt (the top 3 first) -->
+            <section id="dcCard" class="card p-5 md:p-6 hidden" aria-labelledby="dcTitle">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+                    <h2 id="dcTitle" class="font-semibold">Debt concentration</h2>
+                    <span id="dcAsOf" class="text-xs mono" style="color: var(--muted)"></span>
+                </div>
+                <p class="text-xs max-w-4xl" style="color: var(--muted)">The largest troves that together hold 80% of the BOLD debt. Select one to open it in the
+                    Troves tab.</p>
+                <div class="flex flex-wrap items-center gap-3 mt-4">
+                    <div id="dcBranch" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)" role="group" aria-label="Branch"></div>
+                </div>
+                <div id="dcTiles" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5"></div>
+                <div id="dcBar" class="mt-6"></div>
+                <div class="overflow-x-auto scroll rounded-lg mt-5" style="border: 1px solid rgba(255,255,255,.06)">
+                    <table class="w-full text-left text-[13px] whitespace-nowrap">
+                        <thead style="color: var(--muted)"><tr id="dcHead" class="text-[11px] uppercase tracking-wider"></tr></thead>
+                        <tbody id="dcRows"></tbody>
+                    </table>
+                </div>
+                <button id="dcMore" type="button" class="hidden block mx-auto mt-3 px-4 py-2 text-sm font-medium hover:underline" style="color: #8bb8f0"></button>
+            </section>
+            <!-- BOLD debt and supply reduction (mobile.json's supply, as on the phone) -->
+            <section class="card p-5 md:p-6 hidden" id="spCard">
+                <div>
+                    <div><h2 class="font-semibold">BOLD debt and supply reduction</h2>
+                        <p class="text-xs mt-1 max-w-3xl" style="color: var(--muted)">How much the BOLD debt, and with it the circulating supply, fell over the period, and how much of that came from redemptions, repayments and liquidations once new borrowing, including re-borrowing by redeemed troves, is taken into account.</p></div>
+                    <div class="flex flex-wrap gap-3 mt-4">
+                        <div id="spBranch" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)"></div>
+                        <div id="spPeriod" class="flex gap-1 p-1 rounded-lg" style="background: rgba(255,255,255,.03)"></div>
+                    </div>
+                </div>
+                <div class="grid lg:grid-cols-2 gap-x-16 gap-y-8 mt-8 items-start">
+                    <div id="spHead" class="bhead sp2"></div>
+                    <div id="spSplit" style="color: var(--ink-2)"></div>
+                </div>
+                <div class="mt-10">
+                    <div><div id="spTitle" style="color: var(--ink-2)"></div><div class="relative h-[360px] mt-3"><canvas id="spChart"></canvas></div>
+                        <p class="text-[12px] mt-3 leading-relaxed" style="color: var(--muted)">Each row is one movement: up from the running total for what adds BOLD, down for what removes it. Debt follows BOLD in circulation closely. Interest and fees are the rest of the change (interest paid to the Stability Pools, upfront fees, including those of batch managers' rate changes). Borrowing is counted once a transaction is over: borrowing repaid in the same transaction counts 0.</p></div>
                 </div>
             </section>
         </main>
@@ -1241,7 +1338,7 @@
                     <div class="rounded-xl p-4" style="background: rgba(57,135,229,.06); border: 1px solid rgba(57,135,229,.2)">
                         <div class="mono text-xs" style="color: #8bb8f0">TROVES AND ALERTS</div>
                         <div class="font-semibold mt-1">Examples and the trove search</div>
-                        <div class="text-xs mt-2 leading-relaxed space-y-2" style="color: var(--ink-2)"><p>Before a search, the trove card shows three active troves picked at random on every visit, one per band, with the Troves tab's queue rules. A search lists the active troves whose owner address or trove ID contains the text: the first three on the home page, all of them on the Troves tab.</p><p>The Telegram messages shown are examples in the bot's formats; the troves and figures in them are made up.</p></div>
+                        <div class="text-xs mt-2 leading-relaxed space-y-2" style="color: var(--ink-2)"><p>Before a search, the trove card shows three active troves picked at random on every visit, one per band, with the Troves tab's queue rules. A search lists the active troves whose owner address or trove ID contains the text: the first three on the home page, all of them on the Troves tab. A search by debt or collateral lists the troves within 10% of the amount (the 8 closest; the 5 closest if none is that near); zombie troves are matched by their debt and collateral before the redemptions that left them below the minimum.</p><p>The Telegram messages shown are examples in the bot's formats; the troves and figures in them are made up.</p></div>
                     </div>
                 </div>
             </section>
@@ -1352,14 +1449,14 @@
         </main>
 
         <footer class="mt-8 mb-2 text-xs text-center" style="color: var(--muted)">
-            <div class="mx-auto max-w-4xl leading-relaxed text-[11px]" style="color: #6c6b66">
+            <div id="disclaimer" class="mx-auto max-w-4xl leading-relaxed text-[11px] mb-6" style="color: #6c6b66">
                 <span class="kicker" style="font-size: 10px; color: #6c6b66">Disclaimer</span><br>
                 This dashboard is an independent project. It is not affiliated with, endorsed by or otherwise associated with
                 Liquity AG or the Liquity protocol. References to Liquity and BOLD serve solely to identify the protocol whose public on-chain
                 data is analyzed. All information is provided for informational purposes only, without any warranty as to its accuracy or
                 completeness, and does not constitute financial, investment or legal advice.
             </div>
-            <div class="mt-6 pt-5 flex flex-col items-center gap-2.5" style="border-top: 1px solid rgba(255,255,255,.06)">
+            <div class="pt-5 flex flex-col items-center gap-2.5" style="border-top: 1px solid rgba(255,255,255,.06)">
                 <div class="flex flex-wrap items-center justify-center gap-2">
                     <span>Support the project:</span>
                     <span class="mono break-all px-2 py-0.5 rounded" style="background: rgba(255,255,255,.04); color: var(--ink-2)">0x33E0958B98C384c39CA6ccc799119e400a025354</span>
@@ -1975,7 +2072,6 @@
             ['Oracle gap', 'oracle_gap', true, 'Estimate: how far the collateral\'s value at ETH\'s exchange price (Coinbase and Bitstamp) sat above Liquity\'s redemption price. Marked "distorted" when on-chain prices strayed more than 3% from the exchanges; such redemptions are left out of the averages.'],
             ['Fee', 'fee_pct', true],
             ['Gross', 'gross_profit_usd', true, 'Measured: net profit plus gas and builder payments. Marked ~ where only the estimate is available.'],
-            ['Gas', 'gas_fee_usd', true], ['Tip', 'builder_tip_usd', true],
             ['Net profit', 'net_profit_usd', true, 'Measured: what the redeemer kept, from its own transfers in the transaction (tokens and ETH in, minus what it paid out, builder payments and gas), valued at Liquity\'s oracle ETH price. Marked ~ where only the estimate is available.'],
             ['Margin', 'net_margin', true]
         ];
@@ -2050,12 +2146,10 @@
                     <td class="px-3 py-2 text-right">${r.gap_x_usd == null && r.ref_distorted ? DISTORTED_TAG : pct(r.oracle_gap, 3) + (r.ref_distorted ? ' ' + DISTORTED_TAG : '')}</td>
                     <td class="px-3 py-2 text-right">${pct(r.fee_pct, 3)}</td>
                     <td class="px-3 py-2 text-right">${est(r)}${usd(r.gross_profit_usd)}</td>
-                    <td class="px-3 py-2 text-right" style="color: var(--muted)">${usd(r.gas_fee_usd)}</td>
-                    <td class="px-3 py-2 text-right" style="color: var(--muted)">${usd(r.builder_tip_usd)}</td>
                     <td class="px-3 py-2 text-right font-medium ${signClass(r.net_profit_usd)}">${r.exploit ? exploitTag(r) : est(r) + usd(r.net_profit_usd)}</td>
                     <td class="px-3 py-2 text-right ${signClass(r.net_margin)}">${pct(r.net_margin, 3)}</td>
-                </tr>${open ? `<tr class="detail-row"><td colspan="14" class="p-0">${txDetailHtml(r, txDetails.get(r.tx_hash))}</td></tr>` : ''}`;
-            }).join('') || '<tr><td class="px-3 py-4" style="color: var(--muted)" colspan="14">No redemptions yet — the first sync is running.</td></tr>';
+                </tr>${open ? `<tr class="detail-row"><td colspan="${FEED_COLUMNS.length}" class="p-0">${txDetailHtml(r, txDetails.get(r.tx_hash))}</td></tr>` : ''}`;
+            }).join('') || '<tr><td class="px-3 py-4" style="color: var(--muted)" colspan="12">No redemptions yet — the first sync is running.</td></tr>';
             sizeCallLists();
         }
         // A transaction with more than three redemption calls lists the first three; the rest scroll under the table's header. The
@@ -2600,18 +2694,18 @@
             const ymax = nice((ru ?? largest(up)) * 1.08), ymin = -nice((rd ?? largest(down)) * 1.08);
             // guides: the largest step of 1, 2, 2.5 or 5 × a power of ten that divides both ends of the range and gives at least four
             // guides on the larger side; the dotted line lies one step beyond the last guide
-            const span = Math.max(ymax, -ymin), divides = (v, st) => Math.abs(v / st - Math.round(v / st)) < 1e-9;
-            let step = null;
-            for (let p = 10 ** Math.floor(Math.log10(span)); !step && p > 1e-6; p /= 10)
-                step = [5, 2.5, 2, 1].map(m => m * p).find(st => span / st >= 4 - 1e-9 && divides(ymax, st) && divides(ymin, st)) ?? null;
+            // about five guides on the larger side, the range rounded out to whole steps (a side under a quarter step stays at 0)
+            const span = Math.max(ymax, -ymin), raw = span / 5, p10 = 10 ** Math.floor(Math.log10(raw));
+            const step = [1, 2, 2.5, 5, 10].map(m => m * p10).find(st => st >= raw - 1e-9);
+            const hi = ymax < step / 4 ? 0 : Math.ceil(ymax / step - 1e-9) * step, lo = -ymin < step / 4 ? 0 : Math.floor(ymin / step + 1e-9) * step;
             const ticks = [];
-            for (let i = Math.round(ymin / step); i <= Math.round(ymax / step); i++) ticks.push({ value: i * step || 0 });
-            return { up, down, ymax, ymin, ticks, top: ru == null ? ymax : ymax + step, bottom: rd == null ? ymin : ymin - step,
+            for (let i = Math.round(lo / step); i <= Math.round(hi / step); i++) ticks.push({ value: i * step || 0 });
+            return { up, down, ymax: hi, ymin: lo, ticks, top: ru == null ? hi : hi + step, bottom: rd == null ? lo : lo - step,
                 highest: Math.max(...up), lowest: Math.min(...down) };
         }
         // The y axis while zoomed: the regular range, with its guides, plus one step to the dotted line
         function scaleAxis(cut, tickLabel, fitLabel = true) {
-            if (!cut) return { ticks: { callback: tickLabel } };
+            if (!cut) return { ticks: { callback: tickLabel, maxTicksLimit: 10 } };   // at most ten guides when the scale is not cut
             // widen the axis if the dotted line's value is wider than its tick labels
             const afterFit = axis => {
                 const o = axis.options, ctx = axis.ctx, labels = [];
@@ -3049,7 +3143,7 @@
         // Served by the local Node server: live API with a sync button. Hosted as a static site
         // (Vercel): JSON snapshots under data/, refreshed by a scheduled GitHub Action.
         const API = { redemptions: '/api/redemptions', bots: '/api/bots', stats: '/api/stats', status: '/api/status', batches: '/api/batches', addresses: '/api/addresses', pool_volume: '/api/pool_volume',
-            troves: '/api/troves', trovehits: '/api/trovehits', troveops: '/api/troveops', batch_managers: '/api/batch_managers' };
+            troves: '/api/troves', trovehits: '/api/trovehits', troveops: '/api/troveops', batch_managers: '/api/batch_managers', mobile: '/api/mobile' };
         let staticMode = false;
         let lastGenerated = null;
 
@@ -3087,13 +3181,14 @@
             renderCharts();
             if (tv) {
                 tv.loadedAt = 0;                   // a new data update may carry a new trove snapshot
-                if (!$('view-troves').classList.contains('hidden') || currentView === 'home') loadTroves();
+                if (!$('view-troves').classList.contains('hidden') || !$('view-branches').classList.contains('hidden') || currentView === 'home') loadTroves();
             }
             if (currentView === 'home') renderLanding();
         }
 
         function setPill(color, text, pulse) {
             $('syncDot').style.color = color;
+            $('syncPing').style.color = color;   // the dot pulses as on the phone
             $('syncDot').classList.toggle('pulse', pulse);
             $('syncStatus').innerText = text;
         }
@@ -3871,7 +3966,187 @@
         }
         $('dcBranch').addEventListener('click', e => { const b = e.target.closest('[data-dcbranch]'); if (!b) return; dcBranchSel = b.dataset.dcbranch; dcAll = false; renderConcentration(); });
         $('dcMore').addEventListener('click', () => { dcAll = !dcAll; renderConcentration(); });
-        $('dcCard').addEventListener('click', e => { const r = e.target.closest('[data-dckey]'); if (r) tvGoto(r.dataset.dckey); });
+        $('dcCard').addEventListener('click', e => { const r = e.target.closest('[data-dckey]'); if (r) { showView('troves', { push: true }); tvGoto(r.dataset.dckey); } });
+
+        // the phone page's debt bridge (m.html renderSupply), on desktop switches and with the names on the axis
+        let SUP = null;
+        async function loadSupply() {
+            if (SUP == null) SUP = await fetch(API.mobile, { cache: 'no-cache' }).then(r => r.ok ? r.json() : false).catch(() => false);   // false: not published
+            renderBranchCards();
+            if (SUP?.supply) { $('spCard').classList.remove('hidden'); renderSupply(); }
+        }
+        // the branches as on the phone (mobile.json's branches): debt, share of redemptions, rate, pool yield, redeemed, the pool's
+        // coverage and the collateral ratio against its critical level
+        // the phone's score ring (m.html scoreRing): a ring filled in proportion to the score, the score inside
+        const scoreRing = (s, size = 'w-11 h-11', text = 'text-[13px]') => `<div class="${size} rounded-full grid place-items-center shrink-0 ml-auto" style="background: conic-gradient(${s == null ? 'rgba(255,255,255,.08) 0' : `#3987e5 ${s * 3.6}deg, rgba(255,255,255,.08) 0`}); padding: 3px">
+            <div class="w-full h-full rounded-full grid place-items-center ${text} font-semibold mono" style="background: #0b0e14">${s ?? '–'}</div></div>`;
+        const BR_COL = { WETH: '#e2e8f0', wstETH: '#00a3ff', rETH: '#f2774b' };
+        function renderBranchCards() {
+            // without the phone page's data (older data): the branch cards built from the trove snapshot, as before
+            if (!SUP?.branches) { if (SUP === false) $('tvBranches').className = 'grid grid-cols-1 lg:grid-cols-3 gap-4'; return; }
+            const B = SUP.branches, top = Math.max(...Object.values(B).map(x => Math.max((x.ccr || 150) * 2, (x.tcr || 0) * 1.1)));
+            const fig = (label, value, sub = '') => `<div><div class="kicker">${label}</div><div class="text-[24px] font-semibold tracking-tight mono mt-1.5">${value}</div>${sub ? `<div class="text-[12px] mt-0.5" style="color: var(--muted)">${sub}</div>` : ''}</div>`;
+            const pc = (v, d = 2) => v == null ? '–' : `${fmt(v, d)}%`;
+            $('brCards').innerHTML = Object.entries(B).map(([n, b]) => {
+                const cov = b.sp / b.debt * 100, tb = tv?.branches.find(x => x.name === n);
+                const [state, color] = b.tcr < b.scr ? ['below the shutdown ratio', 'var(--bad)'] : b.tcr < b.ccr ? ['critical: borrowing restricted', 'var(--warn)'] : ['normal', 'var(--good)'];
+                const X = v => Math.min(Math.max((v - 100) / (top - 100) * 100, 0), 100);
+                return `<div class="brcol min-w-0">
+                    <div class="flex items-center justify-between gap-3"><span class="inline-flex items-center gap-2.5 text-[20px] font-semibold">${branchIcon(n, 'w-7 h-7')}${n}</span>
+                        <span class="text-[12px] mono" style="color: var(--muted)">${tb ? `${fmt(tb.active)} troves` : ''}</span></div>
+                    <div class="mt-4"><div class="kicker">Debt</div><div class="text-[34px] font-semibold tracking-tight mono leading-tight mt-1">${compact(b.debt)} BOLD</div></div>
+                    <div class="brfigs grid gap-y-5 mt-6">${fig('Share of redemptions', pc(b.share, 1))}${fig('Average rate', pc(b.avgRate))}
+                        ${fig('Pool yield, 30 days', pc(b.yield30), `now ${pc(b.yieldNow)}`)}${fig('Redeemed, 30 days', `${compact(b.redeemed30)} BOLD`)}</div>
+                    <div class="mt-7"><div class="flex justify-between text-[12px]" style="color: var(--muted)"><span>Stability Pool covers</span><span class="mono" style="color: var(--ink-1)">${fmt(cov, 0)}% of debt</span></div>
+                        <div class="brbar mt-2"><span style="width: ${Math.min(cov, 100)}%; background: ${BR_COL[n]}"></span></div>
+                        <div class="text-[11px] mt-1.5 mono" style="color: var(--muted)">${compact(b.sp)} BOLD in the pool</div></div>
+                    <div class="mt-5"><div class="flex justify-between gap-3 text-[12px]" style="color: var(--muted)"><span>Collateral ratio</span>
+                        <span><span class="mono" style="color: var(--ink-1)">${fmt(b.tcr, 0)}%</span> · <span style="color: ${color}">${state}</span></span></div>
+                        <div class="relative mt-2 h-1.5 rounded-full" style="background: rgba(255,255,255,.06)">
+                            <span class="absolute inset-y-0 left-0 rounded-full" style="width: ${X(b.tcr)}%; background: ${b.tcr < b.ccr ? color : BR_COL[n]}"></span>
+                            <span class="absolute w-0.5 rounded" style="top: -3px; bottom: -3px; left: calc(${X(b.ccr)}% - 1px); background: var(--warn)"></span></div>
+                        <div class="flex justify-between text-[11px] mt-1.5" style="color: var(--muted)"><span>critical below ${fmt(b.ccr, 0)}%</span><span>each trove above ${fmt(b.mcr, 0)}%</span></div></div>
+                </div>`; }).join('');
+        }
+        const renderSupply = (() => {
+        const segSwitch = (el, items, active, attr) => { el.innerHTML = items.map(([k, l]) => `<button class="seg ${k === active ? 'seg-active' : ''}" data-${attr}="${k}">${l}</button>`).join(''); };
+        const RED = '#fb7185', BLUE = '#3987e5';
+        // ---------------------------------------------------------------- 2. What added BOLD and what removed it
+        // One set of components for both views. Minted (adds debt, and BOLD): borrowing re-borrowed by the troves redeemed, other new
+        // borrowing, interest and fees (the rest of the change in debt). Burned (removes debt, and BOLD): redemptions, repayments by troves
+        // that stay open, repayments of troves closed, liquidations. Borrowing and repayments netted per transaction and trove (borrowing
+        // repaid in the same transaction counts 0). Colours checked for colour-blind readability within each group (target 8: mint 12, burn 9)
+        const YEL = '#e8c547', VIO = '#b9a4ff';
+        const MINT = [['reborrowed', 'Re-borrowed by the troves redeemed', 'Re-borrowed', BLUE], ['other', 'Other new borrowing', 'Other borrowing', YEL], ['interest', 'Interest and fees', 'Interest, fees', VIO]];
+        const BURN = [['redeemed', 'Redeemed', 'Redeemed', RED], ['repaidPartial', 'Repaid, trove still open', 'Repaid (open)', '#c3c2b7'], ['repaidFull', 'Repaid, trove closed', 'Repaid (closed)', '#5b6472'], ['liquidated', 'Liquidated', 'Liquidated', '#a16207']];
+        // the names in legends (the ring's list, the phone bridge's legend)
+        const legendName = (k, long) => k === 'reborrowed' ? 'Re-borrowed' : long;
+        const sumOf = (x, parts) => parts.reduce((a, [k]) => a + x[k], 0);
+        function bridgeOf(period, branch) {
+            const keys = ['start', 'end', 'redistributed', ...MINT.map(m => m[0]), ...BURN.map(b => b[0])];
+            const sum = k => Object.values(SUP.supply).reduce((a, b) => a + (b[period]?.[k] || 0), 0);
+            return branch === 'all' ? Object.fromEntries(keys.map(k => [k, sum(k)])) : SUP.supply[branch][period];
+        }
+        const tipStyle = { backgroundColor: '#11151c', borderColor: 'rgba(255,255,255,.12)', borderWidth: 1, padding: 10, titleColor: '#f0efec', bodyColor: '#c3c2b7' };
+        const SWATCH = 'display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px;';
+        const sq = c => `<span class="mr-1" style="${SWATCH} background: ${c}"></span>`;
+        // a diagonal hatch, for the debt that went away
+        function hatch(ctx, color = 'rgba(255,255,255,.42)') {
+            const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d');
+            g.strokeStyle = color; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-2, 10); g.lineTo(10, -2); g.moveTo(-2, 2); g.lineTo(2, -2); g.moveTo(6, 10); g.lineTo(10, 6); g.stroke();
+            return ctx.createPattern(c, 'repeat');
+        }
+
+        // ---- 2b. Supply bridge: the debt at the start, each movement as a labelled row (up for what adds BOLD, down for what removes it),
+        // the debt now, with the change since the start hatched next to it
+        const bridgeLabels = { id: 'bridgeLabels', afterDatasetsDraw(c) {
+            const ctx = c.ctx, ds = c.data.datasets[0], fs = c.options.compactLayout ? 10.5 : 11; ctx.save(); ctx.textBaseline = 'middle';
+            const metas = c.getDatasetMeta(0).data, chg = c.getDatasetMeta(1).data;
+            metas.forEach((bar, k) => { const s = ds.steps[k];
+                ctx.font = `500 ${fs}px "JetBrains Mono", monospace`; ctx.fillStyle = '#c3c2b7'; ctx.textAlign = 'left';
+                if (s.k !== 'end') { ctx.fillText(`${s.sign > 0 ? '+' : s.sign < 0 ? '−' : ''}${compact(s.v)}`, Math.max(bar.x, bar.base) + 6, bar.y); return; }
+                // the debt now inside its bar; the change after the hatched part
+                const h = chg[k], d = ds.change;
+                ctx.fillStyle = '#f0efec'; ctx.textAlign = 'right'; ctx.font = `600 ${fs}px "JetBrains Mono", monospace`; ctx.fillText(compact(s.v), bar.x - 6, bar.y);
+                ctx.fillStyle = '#c3c2b7'; ctx.textAlign = 'left'; ctx.font = `500 ${fs}px "JetBrains Mono", monospace`;
+                ctx.fillText(`${d < 0 ? '−' : '+'}${compact(Math.abs(d))}`, Math.max(h.x, h.base, bar.x) + 6, bar.y); });
+            ctx.restore(); } };
+        // beside the bar, not over it: to the left of where it starts, or after its end when there is no room on the left
+        // (the side that fits the tooltip's measured width; the wider side if neither does)
+        Chart.Tooltip.positioners.besideBar = function (items) {
+            if (!items.length) return false;
+            const c = this.chart, el = items[0].element, left = Math.min(el.x, el.base);
+            // the row's far end, over every bar in it (the debt now and its hatched change share the last row)
+            const right = Math.max(...c.data.datasets.map((d, i) => { const b = c.getDatasetMeta(i).data[items[0].index]; return d.data[items[0].index] == null || !b ? -Infinity : Math.max(b.x, b.base); }));
+            const ctx = c.ctx; ctx.save(); ctx.font = '12px Inter, sans-serif';
+            const w = Math.max(...(c.$tipLines?.(items[0].datasetIndex, items[0].index) || ['']).map(t => ctx.measureText(t).width)) + 42; ctx.restore();
+            const roomL = left - 2, roomR = c.width - right - 2;
+            // the last row (debt now and its hatched change) has the bar of the debt now on its left: the right side first
+            const lastRow = items[0].index === c.data.labels.length - 1, fitsR = roomR >= w + 6;
+            return !(lastRow && fitsR) && (roomL >= w + 6 || (!fitsR && roomL > roomR)) ? { x: left - 6, y: el.y, xAlign: 'right', yAlign: 'center' } : { x: right + 6, y: el.y, xAlign: 'left', yAlign: 'center' };
+        };
+        function bridge(canvas, headEl, period, branch, compactLayout, legendEl) {
+            const x = bridgeOf(period, branch), days = { d7: 7, d30: 30, d90: 90, d180: 180 }[period];
+            const all = [['start', `Debt ${days} days ago`, 'rgba(255,255,255,.28)', 0], ...MINT.map(([k, l, s, c]) => [k, `+ ${compactLayout ? s : l}`, c, 1]),
+                ...BURN.map(([k, l, s, c]) => [k, `− ${compactLayout ? s : l}`, c, -1]), ['end', 'Debt now', 'rgba(255,255,255,.28)', 0]];
+            let run = 0; const steps = all.filter(([k]) => k === 'start' || k === 'end' || Math.round(x[k]) !== 0).map(([k, label, color, sign]) => {
+                const v = x[k], range = sign === 0 ? [0, v] : sign > 0 ? [run, run + v] : [run - v, run]; run = sign === 0 ? v : run + sign * v; return { k, label, color, sign, v, range }; });
+            // three figures that add up: the net change, its two sides (minted and burned), and how much of the BOLD redeemed the same troves
+            // borrowed back
+            const minted = sumOf(x, MINT), burned = sumOf(x, BURN), change = x.end - x.start, redNet = x.redeemed - x.reborrowed, others = change + redNet;
+            headEl.innerHTML = [['Net change in debt', `${change >= 0 ? '+' : '−'}${compact(Math.abs(change))}${BOLD_ICO}`, `in ${days} days`],
+                ['Debt reduction', `${change > 0 ? '−' : ''}${fmt(Math.abs(change / x.start * 100), 1)}%`, `in ${days} days`],
+                ['Redemptions\' net effect', `${redNet > 0 ? '−' : '+'}${fmt(Math.abs(redNet / x.start * 100), 1)}%`,
+                    `${compact(Math.abs(redNet))} net of re-borrowing, on the debt ${days} days ago (${compact(x.start)})`],
+                ['Borrowed back', `${fmt(x.redeemed ? x.reborrowed / x.redeemed * 100 : 0, 0)}%`, `${compact(x.reborrowed)} re-borrowed of ${compact(x.redeemed)} redeemed, by the same troves`]]
+                .map(([l, v, s]) => `<div><div class="bk">${l}</div><div class="bv mono">${v}</div><div class="bs">${s}</div></div>`).join('');
+            // the phone tooltip's two lines: the step's short name, and what it adds or removes
+            const shortName = { start: `Debt ${days} days ago`, end: 'Debt now', ...Object.fromEntries([...MINT, ...BURN].map(([k, , short]) => [k, short])) };
+            const tipLines = (ds, k) => ds === 1 ? ['Change', `${change < 0 ? '−' : '+'}${compact(Math.abs(change))} BOLD`]
+                : [shortName[steps[k].k], `${steps[k].sign > 0 ? 'Adds ' : steps[k].sign < 0 ? 'Removes ' : ''}${compact(steps[k].v)} BOLD`];
+            // how much of the reduction of the starting debt came from redemptions, repayments and liquidations: one bar, the three shares of
+            // their combined net reduction (100%); the legend gives each one's effect on the starting debt. Redemptions net of re-borrowing,
+            // repayments (open and closed troves) net of other new borrowing, liquidations. A part that added debt instead has no share in the bar
+            const splitEl = document.getElementById('spSplit');
+            if (splitEl) {
+                const P = v => v / x.start * 100;
+                const parts = [['Redemptions', P(-(x.redeemed - x.reborrowed)), RED], ['Repayments', P(-(x.repaidPartial + x.repaidFull - x.other)), '#c3c2b7'], ['Liquidations', P(-x.liquidated), '#a16207']];
+                const both = parts.reduce((a, [, v]) => a + Math.max(-v, 0), 0), share = v => both ? Math.max(-v, 0) / both * 100 : 0;
+                const eff = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v), 1)}%`, net = P(change), rest = P(x.interest);
+                const seg = (w, c, label) => w > 0 ? `<div class="flex items-center justify-center text-[11px] font-semibold mono" style="width: ${w}%; min-width: 2px; background: ${c}; color: #0d1118">${w >= 12 ? label : ''}</div>` : '';
+                splitEl.innerHTML = `<div class="bk">Reduction of the debt, last ${days} days</div>
+                    ${both ? `<div class="flex rounded-full overflow-hidden mt-2.5" style="height: 18px; gap: 2px">${parts.map(([, v, c]) => seg(share(v), c, `${fmt(share(v), 0)}%`)).join('')}</div>`
+                           : `<div class="mt-2 text-[12px]" style="color: var(--muted)">Neither redemptions, repayments nor liquidations reduced the debt in this period.</div>`}
+                    <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 mt-2 text-[12px]">${parts.map(([n, v, c]) => `<span class="inline-flex items-center gap-1.5">${sq(c)}<span>${n} <b class="mono text-white">${eff(v)}</b>${v > 0 ? ' <span style="color: var(--muted)">(added to the debt)</span>' : ''}</span></span>`).join('')}</div>
+                    <div class="bs mt-1.5">Net reduction effect on the debt in the last ${days} days (initially ${compact(x.start)}): redemptions net of re-borrowing, repayments of open and closed troves net of other new borrowing, and liquidations.
+                        With interest and fees (${eff(rest)}), the debt changed by ${eff(net)}.${x.redistributed >= 1 ? ` Liquidations: ${compact(x.liquidated)} absorbed by the Stability Pools (counted), ${compact(x.redistributed)} redistributed to other troves (moved, not removed).` : ''}</div>`;
+            }
+            const titleEl = document.getElementById('spTitle');
+            const hintEl = document.getElementById('spHint');
+            if (titleEl) titleEl.innerHTML = `<div class="bk flex items-center gap-2">From the debt ${days} days ago to the debt now${hintEl ? `<button type="button" aria-label="How to read this chart" aria-expanded="${!hintEl.hidden}" onclick="const h = document.getElementById('spHint'); h.hidden = !h.hidden; this.setAttribute('aria-expanded', !h.hidden)"
+                    class="inline-grid place-items-center w-5 h-5 rounded-full text-[11px] font-semibold normal-case" style="background: rgba(255,255,255,.08); color: var(--ink-2); letter-spacing: 0">i</button>` : ''}</div>
+                <div class="bs mt-1">Each bar adds (+) or removes (−) BOLD along the way</div>`;
+            Chart.getChart(canvas)?.destroy();
+            const ctx = canvas.getContext('2d');
+            new Chart(canvas, { type: 'bar',
+                data: { labels: steps.map(s => s.label), datasets: [
+                    { data: steps.map(s => s.range), steps, change, backgroundColor: steps.map(s => s.color), borderRadius: 3, borderSkipped: false, barPercentage: .78, categoryPercentage: .9, grouped: false },
+                    // the change since the start, hatched on the last row: from the debt now to the debt at the start
+                    { data: steps.map(s => s.k === 'end' ? [Math.min(x.start, x.end), Math.max(x.start, x.end)] : null), backgroundColor: hatch(ctx), borderColor: 'rgba(255,255,255,.35)', borderWidth: 1,
+                      borderRadius: 3, borderSkipped: false, barPercentage: .78, categoryPercentage: .9, grouped: false, label: 'change' }] },
+                options: { indexAxis: 'y', maintainAspectRatio: false, animation: false, compactLayout, layout: { padding: { right: compactLayout ? 52 : 64 } },
+                    plugins: { legend: { display: false }, tooltip: { ...tipStyle, filter: i => i.raw != null,
+                        ...(true ? { position: 'besideBar', displayColors: true, usePointStyle: true, boxPadding: 4,
+                            callbacks: { title: () => '', labelPointStyle: () => ({ pointStyle: 'circle', rotation: 0 }),
+                                labelColor: i => { const col = i.datasetIndex === 1 ? 'rgba(255,255,255,.6)' : steps[i.dataIndex].color; return { borderColor: col, backgroundColor: col }; },
+                                label: i => ` ${tipLines(i.datasetIndex, i.dataIndex)[0]}`, afterLabel: i => `   ${tipLines(i.datasetIndex, i.dataIndex)[1]}` } }
+                          : { displayColors: false, callbacks: { label: i => { if (i.datasetIndex === 1) return ` ${change < 0 ? 'Reduced' : 'Increased'} by ${compact(Math.abs(change))} BOLD since the start`; const s = steps[i.dataIndex]; return ` ${s.sign > 0 ? 'Adds ' : s.sign < 0 ? 'Removes ' : ''}${compact(s.v)} BOLD`; } } }) } },
+                    scales: { x: { beginAtZero: true, grid: { color: '#1f242c' }, border: { display: false }, ticks: { color: '#898781', maxTicksLimit: compactLayout ? 4 : 6, font: { size: 10 }, callback: v => compact(v) } },
+                              y: { grid: { display: false }, ticks: { display: !legendEl, color: '#c3c2b7', font: { size: compactLayout ? 11 : 12 } } } } },
+                plugins: [bridgeLabels] });
+            Chart.getChart(canvas).$tipLines = tipLines;
+            if (legendEl) {
+                const name = { start: `Debt ${days} days ago`, end: 'Debt now', ...Object.fromEntries([...MINT, ...BURN].map(([k, long]) => [k, legendName(k, long)])) };
+                const sw = (bg, extra = '') => `<span style="${SWATCH} background: ${bg};${extra}"></span>`;
+                const all = [['start', 'rgba(255,255,255,.28)'], ...MINT.map(([k, , , c]) => [k, c]), ...BURN.map(([k, , , c]) => [k, c]), ['end', 'rgba(255,255,255,.28)']];
+                legendEl.innerHTML = all.map(([k, c]) => `<div class="flex items-center gap-2">${sw(c)}<span>${name[k]}</span></div>`).join('')
+                    + `<div class="flex items-center gap-2">${sw('repeating-linear-gradient(135deg, rgba(255,255,255,.5) 0 1.5px, transparent 1.5px 4px)', ' box-shadow: inset 0 0 0 1px rgba(255,255,255,.35);')}<span>Change since ${days} days ago</span></div>`;
+                // down the first column, then the second: the same order as the bars
+                legendEl.style.gridAutoFlow = 'column'; legendEl.style.gridTemplateRows = `repeat(${Math.ceil((all.length + 1) / 2)}, auto)`;
+            }
+        }
+        let spPeriod = 'd30', spBranch = 'all';
+        function render() {
+            if (!SUP.supply) { $('spCard').hidden = true; return; }      // data written before the bridge was added
+            const has180 = Object.values(SUP.supply).every(b => b.d180);
+            segSwitch($('spPeriod'), [['d7', '7D'], ['d30', '30D'], ['d90', '90D'], ...(has180 ? [['d180', '180D']] : [])], spPeriod, 'spp');
+            segSwitch($('spBranch'), [['all', 'All'], ['WETH', 'WETH'], ['wstETH', 'wstETH'], ['rETH', 'rETH']], spBranch, 'spb');
+            bridge($('spChart'), $('spHead'), spPeriod, spBranch, false, null);
+        }
+        document.addEventListener('click', e => { const a = e.target.closest('[data-spp]'), b = e.target.closest('[data-spb]');
+            if (a) { spPeriod = a.dataset.spp; render(); } if (b) { spBranch = b.dataset.spb; render(); } });
+        return render;
+        })();
 
         function renderTroves() {
             if (!tv) return;
@@ -3916,6 +4191,7 @@
                     <div class="text-xs mt-1 mono" style="color: var(--muted)">${sub}</div>
                 </div>`).join('');
             renderConcentration();
+            if (SUP) renderBranchCards();
             // Branch cards
             $('tvBranches').innerHTML = tv.branches.map(b => {
                 const state = b.tcr == null ? '' : b.tcr < b.scr ? '<span class="bad">below the shutdown ratio</span>'
@@ -4158,7 +4434,7 @@
                     <td class="px-3 py-2.5 text-right mono">${fmt(d30.changes)}${sub(d30.early ? `${fmt(d30.early)} early` : 'none early')}</td>
                     <td class="px-3 py-2.5 text-right mono">${d30.upfront >= 1 ? compact(d30.upfront) : '–'}${sub(d30.upfront >= 1 && d30.avgDebt ? `${fmt(d30.upfront / d30.avgDebt * 100, 2)}% of debt` : '&nbsp;')}</td>
                     <td class="px-3 py-2.5 text-right mono"><span${d90.exploit ? ` class="tip-target" data-tip="${esc(`Including ${compact(d90.exploit)} BOLD redeemed during the ${exName}`)}"` : ''}>${d90.redeemed ? compact(d90.redeemed) : '–'}</span>${sub(d90.hits ? `${fmt(d90.hits)} ${d90.hits === 1 ? 'time' : 'times'}` : 'not redeemed')}</td>
-                    <td class="px-3 py-2.5 text-right mono">${b.score ? `<span class="text-base font-semibold">${b.score.total}</span>${bmScoreBar(b, 'w-14 ml-auto mt-1')}` : `<span style="color: var(--muted)" data-tip="Not scored: under 50K BOLD average debt in the last 90 days">–</span>`}</td>
+                    <td class="px-3 py-2 text-right mono">${b.score ? scoreRing(b.score.total) : `<span style="color: var(--muted)" data-tip="Not scored: under 50K BOLD average debt in the last 90 days">–</span>`}</td>
                 </tr>${open ? `<tr class="detail-row"><td colspan="${BM_COLS.length}" class="p-0">${bmDetail(b, d30, d90)}</td></tr>` : ''}`;
             }).join('') || `<tr><td class="px-3 py-6 text-xs" style="color: var(--muted)" colspan="${BM_COLS.length}">No batch holds debt on this branch.</td></tr>`;
             const open = rows.find(x => `${x.b.branch}:${x.b.manager}` === bmOpen);
@@ -4593,7 +4869,7 @@
                             r.already ? '<span class="good">current</span>' : `${fmt(r.needed, 2)}%`, r.already ? '–' : `+${fmt(r.extra, 0)} BOLD`];
                     }).filter(Boolean);
                     const top = ladder.find(x => x.last);
-                    if (top) rows.push([`<span style="color: var(--good)">●</span> Top of the queue`, `${compact(top.target)} BOLD`,
+                    if (top) rows.push([`<span style="color: #fff">●</span> Top of the queue`, `${compact(top.target)} BOLD`,
                         top.already ? '<span class="good">current</span>' : `${fmt(top.needed, 2)}%`, top.already ? '–' : `+${fmt(top.extra, 0)} BOLD`]);
                     steps = rows.length ? `<div><div class="kicker mb-1.5 flex items-center">Rate adjustment scenarios${infoTip('A trove\'s interest rate decides how much debt sits in front of it. Each scenario gives the lowest rate that would leave enough of this branch\'s debt in front to move the trove past that amount of system-wide redemptions, with the queue as it is now, and what it would cost per year on top of the current interest. "Current" means the trove\'s present rate already achieves it. Changing the rate within 7 days of the last change costs an upfront fee of about 7 days of average interest.', 'Rate adjustment scenarios')}</div>
                         ${mini([['Goal'], ['Debt in front needed', true], ['Rate', true], ['Extra per year', true]], rows)}
@@ -4984,7 +5260,7 @@
 
         // The seven latest redemptions; they arrive once, the first time the card comes into view, then the weekly bars grow
         function lpFeed() {
-            const rows = [...allRows].sort((a, b) => b.timestamp - a.timestamp).slice(0, 7), dayAgo = Date.now() - 86400e3;
+            const rows = [...allRows].sort((a, b) => b.timestamp - a.timestamp).slice(0, 10), dayAgo = Date.now() - 86400e3;
             $('lpFeed').innerHTML = rows.map((r, i) => {
                 const when = r.timestamp > dayAgo ? new Date(r.timestamp).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : date(r.timestamp);
                 const net = r.net_profit_usd;
@@ -5024,28 +5300,54 @@
             covered: 'This branch\'s Stability Pool covers its whole debt, so redemptions do not reach this trove for now.'
         };
         const lpBandOf = t => !isFinite(t.system) ? 'covered' : exposureBand(t.system);
+        // the phone's colour card (place in the queue and rate; debt in front and system-wide; debt, collateral, LTV)
+        const lpOrdinal = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return s[(v - 20) % 10] || s[v] || s[0]; };
+        const LP_BANDS = { red: ['Within a typical week', 'var(--bad)', 'rgba(251,113,133,.09)'], amber: ['Within the busiest week', 'var(--warn)', 'rgba(250,178,25,.09)'],
+            green: ['Beyond the busiest week', 'var(--good)', 'rgba(52,211,153,.07)'], covered: ['The branch\'s Stability Pool covers its debt', 'var(--good)', 'rgba(52,211,153,.07)'] };
         function lpCardHtml(t, example) {
-            const band = lpBandOf(t), fig = (label, k, sub) => `<div><div class="text-[10px] uppercase tracking-wider" style="color: var(--muted)">${label}</div>
-                <div class="mono text-lg font-semibold mt-0.5" data-k="${k}">–</div><div class="mono text-[11px]" style="color: var(--muted)">${sub}</div></div>`;
-            return `<div class="lp-tcard rounded-xl p-4${example ? ' flex-1 flex flex-col' : ''}" data-key="${esc(t.key)}" style="background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06)">
-                <div class="flex items-center justify-between gap-3">
-                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded" style="background: rgba(255,255,255,.06); color: var(--ink-2)">${esc(t.b.name)}</span>
-                        <span class="mono text-xs" style="color: var(--ink-1)">${example ? 'Example · ' : ''}${short(t.id)}</span>
-                        <span class="mono text-[11px]" style="color: var(--muted)">${compact(t.debt)} BOLD · ${fmt(t.rate, 2)}%</span>
-                    </span>
-                    ${example ? `<span class="flex items-center gap-1.5 shrink-0" aria-hidden="true">${lpExamples.map(e => `<span class="lp-dot${e === t ? ' on' : ''}"></span>`).join('')}</span>` : ''}
+            const B = LP_BANDS[lpBandOf(t)] || LP_BANDS.green, sys = isFinite(t.system), weeks = sys && tv.weekVol ? t.system / tv.weekVol : null;
+            const acc = (t.accruedInterest || 0) + (t.accruedBatchFee || 0);
+            const mgr = t.batchManager ? (m => m ? bmName(m) : 'batch')(bm?.batches.find(x => x.branch === t.b.name && x.manager === t.batchManager.toLowerCase())) : null;
+            const L = l => `<div class="kicker" style="color: var(--ink-2)">${l}</div>`, sub = x => `<div class="text-[12px] mt-1 leading-snug" style="color: var(--ink-2)">${x}</div>`;
+            const rule = 'border-top: 1px solid rgba(255,255,255,.1)';
+            return `<div class="lp-tcard rounded-2xl p-5" data-key="${esc(t.key)}" style="background: ${B[2]}; border: 1px solid ${B[1]}">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <span class="inline-flex items-center gap-2 min-w-0 text-sm">${branchIcon(t.b.name, 'w-5 h-5')}<span class="mono">${example ? '<span style="color: var(--muted)">Example · </span>' : ''}Trove ${short(t.id)}</span></span>
+                    ${lpTgLink(t)}
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 mt-3">
-                    ${fig('Position', 'pos', `of ${fmt(t.b.queue.length)} on ${esc(t.b.name)}`)}${fig('Debt in front', 'front', `BOLD on ${esc(t.b.name)}`)}
-                    ${fig('System-wide', 'sys', isFinite(t.system) ? `at a ${pctOf(t.b.share, 0)} share` : 'branch covered')}${fig('Typical weeks', 'weeks', 'to reach it')}
+                <div class="grid grid-cols-2 gap-6">
+                    <div>${L('Place in the queue')}<div class="flex items-baseline gap-2 mt-1.5"><span class="text-[38px] font-semibold mono leading-none">${fmt(t.position)}<span class="font-sans text-[18px] ml-0.5">${lpOrdinal(t.position)}</span></span>
+                        <span class="text-[15px]" style="color: var(--ink-2)">of ${fmt(t.b.queue.length)}</span></div></div>
+                    <div>${L('Interest rate')}<div class="text-[22px] font-semibold mono mt-1.5">${fmt(t.rate, 2)}%</div>${sub(`<span class="block truncate">${mgr ? `+ ${fmt(t.fee, 2)}% fee · ${esc(mgr)}` : 'self-managed'}</span>`)}</div>
                 </div>
-                <div class="flex gap-1.5 mt-4">${[['red', 'typical week'], ['amber', 'busy week'], ['green', 'beyond']].map(([k, l]) => `<span class="lp-band" data-band="${k}">${l}</span>`).join('')}</div>
-                <p class="text-xs mt-3 leading-relaxed lp-text" style="color: var(--muted); min-height: 3.3em; opacity: 0" data-k="text"></p>
-                <div class="flex flex-wrap gap-2 ${example ? 'mt-auto pt-3' : 'mt-3'}">
-                    <a href="/troves?trove=${encodeURIComponent(t.b.name)}:${t.id}" data-lpopen="${esc(t.key)}" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg hover:bg-white/5" style="color: var(--good); box-shadow: inset 0 0 0 1px rgba(52,211,153,.35)">Open in the trove explorer →</a>
-                    <button type="button" data-tgmenu="${telegramCode(t)}" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg hover:brightness-125" style="background: rgba(57,135,229,.16); color: #8bb8f0">${PLANE_ICON}Alerts on Telegram</button>
-                </div></div>`;
+                <div class="text-[13px] font-semibold mt-3 flex items-center gap-1.5" style="color: ${B[1]}"><span class="w-2 h-2 rounded-full" style="background: ${B[1]}"></span>${B[0]}${t.front === 0 ? ' · first in line' : ''}</div>
+                <div class="grid grid-cols-2 gap-6 mt-4 pt-4" style="${rule}">
+                    <div>${L('Debt in front')}<div class="text-[22px] font-semibold mono mt-1"><span data-k="front">${compact(t.front)}</span></div>${sub(`on ${esc(t.b.name)}`)}</div>
+                    <div>${L('System-wide')}<div class="text-[22px] font-semibold mono mt-1">${sys ? compact(t.system) : '–'}</div>${sub(sys ? `across all branches${weeks != null && t.front > 0 ? ` · ${weeks < .1 ? 'under 0.1' : fmt(weeks, 1)}× a typical week` : ''}` : 'the branch takes no part in redemptions now')}</div>
+                </div>
+                <div class="flex justify-between gap-4 mt-4 pt-4" style="${rule}">
+                    <div>${L('Debt')}<div class="text-[18px] font-semibold mono mt-1">${compact(t.debt)}</div>${sub(acc >= .5 ? `+${fmt(acc, 0)} accrued` : 'BOLD')}</div>
+                    <div>${L('Collateral')}<div class="text-[18px] font-semibold mono mt-1">${t.coll >= 1000 ? compact(t.coll) : fmt(t.coll, 2)}</div>${sub(`${esc(t.b.name)} · $${compact(t.collUsd)}`)}</div>
+                    <div>${L('LTV')}<div class="text-[18px] font-semibold mono mt-1">${t.cr ? pctOf(1 / t.cr, 0) : '–'}</div>${sub(t.cr ? `ratio ${pctOf(t.cr, 0)}` : 'no debt')}</div>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-5">${lpOpenBtn(t)}
+                    ${example ? `<span class="flex items-center gap-1.5 shrink-0" aria-hidden="true">${lpExamples.map(e => `<span class="lp-dot${e === t ? ' on' : ''}"></span>`).join('')}</span>` : ''}</div></div>`;
+        }
+        const lpTgLink = t => `<button type="button" data-tgmenu="${telegramCode(t)}" class="inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 hover:brightness-125" style="color: #8bb8f0">${PLANE_ICON}Alerts on Telegram</button>`;
+        const lpOpenBtn = t => `<a href="/troves?trove=${encodeURIComponent(t.b.name)}:${t.id}" data-lpopen="${esc(t.key)}" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg hover:bg-white/5" style="color: var(--good); box-shadow: inset 0 0 0 1px rgba(52,211,153,.35)">Open in the trove explorer →</a>`;
+        // a zombie trove: out of the queue; its debt and collateral now, and before the redemptions that left it below the minimum
+        function lpZombieCard(t) {
+            const z = SUP?.zombies?.[`${t.branch}:${t.id}`], L = l => `<div class="kicker" style="color: var(--ink-2)">${l}</div>`;
+            const fig = (l, v, x) => `<div>${L(l)}<div class="text-[18px] font-semibold mono mt-1">${v}</div><div class="text-[12px] mt-1" style="color: var(--ink-2)">${x}</div></div>`;
+            return `<div class="lp-tcard rounded-2xl p-5" style="background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.16)">
+                <div class="flex items-center justify-between gap-3 mb-4"><span class="inline-flex items-center gap-2 min-w-0 text-sm">${branchIcon(t.b.name, 'w-5 h-5')}<span class="mono">Trove ${short(t.id)}</span></span>${lpTgLink(t)}</div>
+                <div class="text-[13px] font-semibold flex items-center gap-1.5" style="color: var(--ink-2)"><span class="w-2 h-2 rounded-full" style="background: var(--muted)"></span>Zombie trove · out of the redemption queue</div>
+                <p class="text-[12px] mt-2 leading-relaxed" style="color: var(--muted)">Redemptions left its debt under the 2,000 BOLD minimum. They skip it until the owner adds debt or closes it.</p>
+                <div class="flex justify-between gap-4 mt-4 pt-4" style="border-top: 1px solid rgba(255,255,255,.1)">
+                    ${fig('Debt now', compact(t.debt), 'BOLD')}${fig('Collateral left', t.coll >= 1000 ? compact(t.coll) : fmt(t.coll, 3), `${esc(t.b.name)} · $${compact(t.collUsd)}`)}
+                    ${z ? fig('Before', compact(z[1]), `debt · ${fmt(z[2], 3)} ${esc(t.b.name)} on ${date(z[0])}`) : ''}
+                </div>
+                <div class="mt-5">${lpOpenBtn(t)}</div></div>`;
         }
         function lpCount(el, to, f, ms = 900) {
             if (lpReduce || !isFinite(to)) { el.textContent = f(to); return; }
@@ -5054,30 +5356,56 @@
         }
         // Fills a card: the figures count up, then the band lights in its colour and its sentence fades in
         function lpFill(card, t) {
-            const band = lpBandOf(t), lit = band === 'covered' ? 'green' : band, ink = { red: 'var(--bad)', amber: 'var(--warn)', green: 'var(--good)' };
-            const q = k => card.querySelector(`[data-k="${k}"]`), weeks = tv.weekVol ? t.system / tv.weekVol : null;
-            lpCount(q('pos'), t.position, x => `#${Math.round(x)}`);
-            lpCount(q('front'), t.front, x => compact(Math.round(x)));
-            lpCount(q('sys'), t.system, x => isFinite(x) ? compact(Math.round(x)) : '—');
-            lpCount(q('weeks'), weeks ?? Infinity, x => isFinite(x) && weeks != null ? `${fmt(x, 1)}×` : '—');
-            return setTimeout(() => {
-                if (!card.isConnected || !lit) return;
-                q('weeks').style.color = ink[lit];
-                card.querySelector(`.lp-band[data-band="${lit}"]`).classList.add('on');
-                q('text').textContent = LP_BAND_TEXT[band]; q('text').style.opacity = 1;
-            }, lpReduce ? 0 : 950);
+            const f = card.querySelector('[data-k="front"]'); if (f) lpCount(f, t.front, x => compact(Math.round(x)));
+            return setTimeout(() => {}, 0);
         }
         // Search: every active trove of the owner, or with that ID (the first three; the rest on the Troves tab)
+        let lpFindBy = 'id';
+        const LP_FIND = { id: ['ID or address', null], debt: ['Debt', 'Debt in BOLD, e.g. 25,000 or 25k'], coll: ['Collateral', 'Collateral, e.g. 12.5'] };
+        const lpPlaceholder = () => lpFindBy === 'id' ? LP_PLACEHOLDER : LP_FIND[lpFindBy][1];
+        function lpFindSwitch() { $('lpFindBy').innerHTML = Object.entries(LP_FIND).map(([k, [l]]) => `<button type="button" class="seg ${k === lpFindBy ? 'seg-active' : ''}" data-lpfind="${k}">${l}</button>`).join(''); }
+        lpFindSwitch();
+        $('lpFindBy').addEventListener('click', e => {
+            const b = e.target.closest('[data-lpfind]'); if (!b || b.dataset.lpfind === lpFindBy) return;
+            lpFindBy = b.dataset.lpfind; lpFindSwitch(); lpExStop(); $('lpTvQ').value = ''; $('lpTvQ').placeholder = lpPlaceholder(); $('lpTvQ').inputMode = lpFindBy === 'id' ? 'text' : 'decimal';
+            $('lpTvPick').hidden = true; $('lpTvResults').hidden = true; $('lpTvExample').hidden = false; $('lpTvQ').focus();
+        });
+        // "25,000", "25000", "25k", "1.2m", and a decimal comma ("12,5")
+        const lpAmount = q => { let x = q.trim().toLowerCase().replace(/[\s_]/g, ''); if (/^\d*,\d+$/.test(x) && !/,\d{3}$/.test(x)) x = x.replace(',', '.');
+            const m = x.replace(/,/g, '').match(/^(\d*\.?\d+)([km]?)$/); return m ? +m[1] * ({ k: 1e3, m: 1e6 }[m[2]] || 1) : null; };
+        function lpFindAmount(qText) {
+            const res = $('lpTvResults'), v = lpAmount(qText); $('lpTvPick').hidden = true; $('lpTvExample').hidden = false; res.classList.remove('lp-collapsed');
+            if (!qText.trim()) { res.hidden = true; return; }
+            res.hidden = false;
+            if (!v) { res.innerHTML = `<div class="text-xs" style="color: var(--muted)">Type an amount, e.g. ${lpFindBy === 'debt' ? '25,000 or 25k' : '12.5'}.</div>`; return; }
+            if (!tv) { res.innerHTML = '<div class="text-xs" style="color: var(--muted)">Loading troves…</div>'; return; }
+            $('lpTvExample').hidden = true;
+            // a zombie trove is matched by what it held before the redemptions that left it below the minimum (mobile.json's zombies)
+            const key = lpFindBy === 'debt' ? 'debt' : 'coll', before = t => t.status === 4 ? SUP?.zombies?.[`${t.branch}:${t.id}`] : null;
+            const val = t => { const z = before(t); return z ? (key === 'debt' ? z[1] : z[2]) : t[key]; };
+            const all = tv.troves.filter(t => t.status === 1 || t.status === 4).map(t => ({ t, d: Math.abs(val(t) - v) / v })).sort((a, b) => a.d - b.d);
+            const near = all.filter(x => x.d <= .1), shown = (near.length ? near : all.slice(0, 5)).slice(0, 8);
+            res.innerHTML = `<div class="text-[11px] uppercase tracking-wider" style="color: var(--muted)">${near.length ? `${near.length > 8 ? `The 8 closest of ${fmt(near.length)} troves` : `${fmt(near.length)} trove${near.length === 1 ? '' : 's'}`} within 10% of ${v.toLocaleString(undefined, { maximumFractionDigits: key === 'debt' ? 0 : 3 })}${key === 'debt' ? ' BOLD' : ''}` : 'None within 10%: the closest'} · <span class="lp-sel">select one</span><button type="button" data-lpexpand class="lp-expand underline decoration-dotted underline-offset-4 uppercase tracking-wider" style="color: var(--good)">show the list</button></div>
+                <div>${shown.map(({ t }) => { const z = before(t); return `<button type="button" data-lpshow="${esc(t.key)}" class="w-full text-left flex items-center gap-3 py-2.5 border-b border-white/5 last:border-0 hover:bg-white/[.03] rounded-lg px-1">
+                    ${branchIcon(t.b.name, 'w-6 h-6')}
+                    <span class="flex-1 min-w-0"><span class="mono text-sm flex items-center gap-1.5">${short(t.id)}${t.status === 4 ? '<span class="text-[10px] uppercase px-1 rounded" style="background: rgba(255,255,255,.06); color: var(--muted)">zombie</span>' : ''}</span>
+                        <span class="block text-[12px] truncate" style="color: var(--muted)">${z ? `debt now ${compact(t.debt)} · ${fmt(t.coll, 2)} ${t.b.name} left` : `${key === 'debt' ? `${fmt(t.coll, 2)} ${t.b.name}` : `${compact(t.debt)} BOLD`} · ${fmt(t.rate, 2)}%`}</span></span>
+                    <span class="text-right"><span class="block mono text-sm">${key === 'debt' ? fmt(val(t), 0) : `${fmt(val(t), 3)} <span class="text-[11px]" style="color: var(--muted)">${t.b.name}</span>`}</span>
+                        <span class="block text-[11px]" style="color: var(--muted)">${z ? `before ${date(z[0])}` : t.position ? `${fmt(t.position)}${lpOrdinal(t.position)} in the queue` : 'out of the queue'}</span></span></button>`; }).join('')}</div>
+                ${key === 'debt' ? '<div class="text-[11px]" style="color: var(--muted)">Debt grows with interest, so it can be a little above the amount borrowed.</div>' : ''}`;
+        }
         function lpSearch(qText) {
+            if (lpFindBy !== 'id') return lpFindAmount(qText);
             const q = qText.trim().toLowerCase(), res = $('lpTvResults'), ex = $('lpTvExample');
             if (q.length < 4) { res.hidden = true; ex.hidden = false; return; }
-            ex.hidden = true; res.hidden = false;
+            res.hidden = false; ex.hidden = false;
             if (!tv) { res.innerHTML = '<div class="text-xs" style="color: var(--muted)">Loading troves…</div>'; return; }
             const hits = tv.troves.filter(t => t.status === 1 && t.front != null && ((t.owner || '').includes(q) || t.id.includes(q)));
             res.innerHTML = hits.length
                 ? `<div class="text-[11px] uppercase tracking-wider" style="color: var(--muted)">${fmt(hits.length)} active trove${hits.length === 1 ? '' : 's'} found</div>` + hits.slice(0, 3).map(t => lpCardHtml(t, false)).join('')
                     + (hits.length > 3 ? `<a href="/troves?q=${encodeURIComponent(q)}" data-lpmore="${esc(q)}" class="inline-flex text-xs font-semibold" style="color: var(--good)">and ${fmt(hits.length - 3)} more on the Troves tab →</a>` : '')
                 : `<div class="rounded-xl p-4 text-sm" style="background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.07); color: var(--ink-2)">No active trove matches. Zombie and closed troves are listed on the Troves tab.</div>`;
+            if (hits.length) ex.hidden = true;
             res.querySelectorAll('.lp-tcard').forEach(c => lpFill(c, tv.troves.find(t => t.key === c.dataset.key)));
         }
         // The examples: one active trove per band at random (typical week, busy week, beyond), never one first in line (nothing in
@@ -5095,6 +5423,7 @@
         }
         function lpTroves() {
             if (!tv) return;
+            if (!SUP) fetch(API.mobile, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j && !SUP) SUP = j; }).catch(() => {});
             tvWeekVolumes();
             if (!lpExamples.length || !lpExamples.every(t => tv.troves.includes(t))) { lpExamples = []; lpPickExamples(); lpExIdx = -1; }
             if (!lpExamples.length) return;
@@ -5124,14 +5453,23 @@
                 lpLater(lpReduce ? 7000 : 5200, () => { $('lpTvQ').placeholder = LP_PLACEHOLDER; lpLater(500, lpExNext); });
             });
         }
-        function lpExStart() { if (lpExRunning || !lpExamples.length || $('lpTvQ').value || document.activeElement === $('lpTvQ') || $('lpTvExample').hidden) return; lpExRunning = true; lpExNext(); }
-        function lpExStop() { lpExRunning = false; lpExTimers.forEach(clearTimeout); lpExTimers = []; $('lpTvQ').placeholder = LP_PLACEHOLDER; }
+        function lpExStart() { if (lpFindBy !== 'id' || lpExRunning || !lpExamples.length || $('lpTvQ').value || document.activeElement === $('lpTvQ') || $('lpTvExample').hidden) return; lpExRunning = true; lpExNext(); }
+        function lpExStop() { lpExRunning = false; lpExTimers.forEach(clearTimeout); lpExTimers = []; $('lpTvQ').placeholder = lpPlaceholder(); }
         $('lpTvQ').addEventListener('focus', lpExStop);
         $('lpTvQ').addEventListener('input', () => { lpExStop(); lpSearch($('lpTvQ').value); });
         $('lpTvQ').addEventListener('blur', () => { if (!$('lpTvQ').value) setTimeout(lpExStart, 1500); });
         $('lpTvForm').addEventListener('submit', e => { e.preventDefault(); lpSearch($('lpTvQ').value); });
         document.addEventListener('visibilitychange', () => document.hidden ? lpExStop() : currentView === 'home' && lpExStart());
         // Actions on the home page: open a trove or a redemption on its page, the Telegram menu, more results
+        $('view-home').addEventListener('click', e => {
+            if (e.target.closest('[data-lpexpand]')) { $('lpTvResults').classList.remove('lp-collapsed'); return; }
+            const pick = e.target.closest('[data-lpshow]'); if (!pick) return;
+            const t = tv?.troves.find(x => x.key === pick.dataset.lpshow); if (!t) return;
+            if (t.status === 4) $('lpTvPick').innerHTML = lpZombieCard(t);
+            else if (t.front == null) { $('lpTvPick').innerHTML = `<div class="rounded-xl p-4 text-sm" style="background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); color: var(--ink-2)">Trove ${short(t.id)} (${t.b.name}) is a zombie trove: redemptions skip it until its debt is back to at least 2,000 BOLD. <a href="/troves?trove=${encodeURIComponent(t.b.name)}:${t.id}" data-lpopen="${esc(t.key)}" class="font-semibold" style="color: var(--good)">Open it in the trove explorer →</a></div>`; }
+            else { $('lpTvPick').innerHTML = lpCardHtml(t, false); lpFill($('lpTvPick').firstElementChild, t); }
+            $('lpTvPick').hidden = false; $('lpTvResults').classList.add('lp-collapsed');
+        });
         $('view-home').addEventListener('click', async e => {
             const tg = e.target.closest('[data-tgmenu]');
             if (tg) {
@@ -5146,6 +5484,7 @@
                 e.preventDefault(); lpExStop();
                 showView('troves', { push: true, load: false });
                 await loadTroves();
+                if (tv.troves.find(x => x.key === open.dataset.lpopen)?.status === 4 && !tvShowZombies) $('tvZombies').click();
                 tvGoto(open.dataset.lpopen);
             } else if (tx) {
                 e.preventDefault();
@@ -5213,13 +5552,46 @@
         // site bar never reloads: choosing a tab changes the view below and the address (history), so the back button works.
         // Vercel and the local server serve this file at all four paths. Older links still open the right view and are rewritten
         // to the new form: /?trove=… and /?tx=… (Telegram alerts, shared links), #troves, #troves/<search> and #how.
-        const VIEW_PATH = { home: '/', dashboard: '/redemptions', troves: '/troves', how: '/methodology' };
+        const VIEW_PATH = { home: '/', dashboard: '/redemptions', troves: '/troves', branches: '/branches', how: '/methodology' };
         const VIEW_TITLE = { home: 'boldbot.io · Trove explorer and redemption tracker for Liquity V2', dashboard: 'Redemptions · boldbot.io',
-            troves: 'Troves · boldbot.io', how: 'Methodology · boldbot.io' };
+            troves: 'Troves · boldbot.io', branches: 'Branches · boldbot.io', how: 'Methodology · boldbot.io' };
         let currentView = null;
+        // The BOLD token's mark instead of the word "BOLD" after a number in the figures (14 px and up); sentences, headings, hints, tables
+        // and charts keep the word. Also after the value of a figure whose label names BOLD ("BOLD redeemed", "Total debt"…). Only the parts
+        // of the page that changed are looked at, once per frame
+        const BOLD_ICO = '<svg class="bold-ico" viewBox="0 0 24 24" role="img" aria-label="BOLD"><circle cx="12" cy="12" r="12" fill="#63D77D"/><path fill="#1C1D4F" fill-rule="evenodd" d="M8.692 3.423H6v16.154h5.385v-.647a5.923 5.923 0 1 0 0-10.553V3.423H8.692Zm2.693 4.954a5.923 5.923 0 0 0-3.23 5.277 5.923 5.923 0 0 0 3.23 5.276V8.377Z" clip-rule="evenodd"/></svg>';
+        const BOLD_RE = /(\d[\d.,]*\s?[KMBkmb]?)\s+BOLD\b/, BOLD_SKIP = 'p, h1, h2, h3, button, option, title, [data-tip], .lp-bubble, .info-tip, .info-pop, #infoBox, #tipBox, [role="tooltip"], table, svg';
+        const BOLD_LABEL = /^(bold redeemed|redeemed, last 7 days|debt in batches|total debt|upfront fees)/i;
+        function boldify(root) {
+            const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => BOLD_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+            const hits = []; if (root.nodeType === 3) { if (BOLD_RE.test(root.nodeValue)) hits.push(root); } else while (w.nextNode()) hits.push(w.currentNode);
+            for (const n of hits) {
+                // a figure, not a sentence: short text only
+                const el = n.parentElement; if (!el || !el.isConnected || n.nodeValue.trim().length > 40 || el.closest(BOLD_SKIP) || parseFloat(getComputedStyle(el).fontSize) < 14) continue;
+                // the amount and its mark kept together on one line; the rest of the text wraps as before
+                const tmp = document.createElement('span');
+                tmp.innerHTML = esc(n.nodeValue).replace(new RegExp(BOLD_RE.source, 'g'), (m, num) => `<span class="whitespace-nowrap">${num}${BOLD_ICO}</span>`);
+                n.replaceWith(...tmp.childNodes);
+            }
+            const box = root.nodeType === 1 ? root : root.parentElement;
+            for (const k of [...(box?.parentElement?.querySelectorAll('.kicker') || [])]) {
+                if (!BOLD_LABEL.test(k.textContent.trim())) continue;
+                const v = k.nextElementSibling;
+                if (!v || v.querySelector('.bold-ico') || !/\d/.test(v.textContent) || /BOLD/.test(v.textContent) || parseFloat(getComputedStyle(v).fontSize) < 18) continue;
+                v.insertAdjacentHTML('beforeend', BOLD_ICO);
+            }
+        }
+        // the site bar: clear at the top of the page, blurred once it scrolls
+        addEventListener('scroll', () => document.querySelector('.dk-head').classList.toggle('scrolled', scrollY > 4), { passive: true });
+        let boldRoots = new Set(), boldPending = false;
+        new MutationObserver(records => {
+            for (const r of records) { if (r.type === 'characterData') boldRoots.add(r.target); else r.addedNodes.forEach(n => (n.nodeType === 1 || n.nodeType === 3) && boldRoots.add(n)); }
+            if (boldPending || !boldRoots.size) return; boldPending = true;
+            requestAnimationFrame(() => { const roots = [...boldRoots]; boldRoots = new Set(); boldPending = false; roots.forEach(n => n.isConnected && boldify(n)); });
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
         function parseRoute() {
             const params = new URLSearchParams(location.search), hash = location.hash;
-            const byPath = { '/': 'home', '/index.html': 'home', '/redemptions': 'dashboard', '/troves': 'troves', '/methodology': 'how' };
+            const byPath = { '/': 'home', '/index.html': 'home', '/redemptions': 'dashboard', '/troves': 'troves', '/branches': 'branches', '/methodology': 'how' };
             let view = byPath[location.pathname.replace(/\/+$/, '') || '/'] || 'home', q = params.get('q') || '';
             if (hash === '#how') view = 'how';
             else if (hash.startsWith('#troves')) { view = 'troves'; q = decodeURIComponent(hash.slice('#troves/'.length) || ''); }
@@ -5252,6 +5624,7 @@
                 clearTimeout(el.viewInTimer); el.viewInTimer = setTimeout(() => el.classList.remove('view-in'), 1100);
             }
             placeGlide(name);
+            $('disclaimer').hidden = name !== 'home';
             document.title = VIEW_TITLE[name];
             const url = viewUrl(name), changed = currentView !== name;
             if (push && changed) { history.pushState(null, '', url); window.scrollTo(0, 0); }
@@ -5260,6 +5633,7 @@
             if (!load) return;
             if (name === 'how') renderHow();
             else if (name === 'troves') loadTroves();
+            else if (name === 'branches') { loadTroves(); loadSupply(); requestAnimationFrame(() => Object.values(Chart.instances).forEach(c => c.resize())); }
             else if (name === 'home') { renderLanding(); loadTroves(); }
             else { Object.values(charts).forEach(c => c.resize()); ringChart?.resize(); requestAnimationFrame(alignRing); }
         }

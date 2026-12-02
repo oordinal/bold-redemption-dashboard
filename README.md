@@ -63,7 +63,7 @@ backup still refreshes the data about every 12 hours (GitHub may delay those run
 | `api/telegram.js` | Vercel function: the webhook of @BoldbotAlertsBot (follow a trove, `/status`, `/safe`, `/digest`, `/list`, `/stop`, `/help`) |
 | `api/_view.js` | Shared by the bot and the summaries: queue position, colour band, collateral ratio, liquidation price and the lowest rate to stay in the green (not an endpoint: the underscore keeps Vercel from serving it) |
 | `telegram-setup.js` | One-time setup: registers the bot's webhook and command menu with Telegram (`--check` shows them) |
-| `public/index.html` | The site, one page with four views: the home page (`/`), Redemptions (`/redemptions`), Troves (`/troves`, `?q=` a search) and Methodology (`/methodology`). Vercel (`vercel.json`) and the local server serve it at each address |
+| `public/index.html` | The site, one page with five views: the home page (`/`), Redemptions (`/redemptions`), Troves (`/troves`, `?q=` a search), Branches (`/branches`: the branches, Branch trends, Debt concentration and "BOLD debt and supply reduction") and Methodology (`/methodology`). The same look as the phone layout (sections without panels, a bar that blurs once the page scrolls, the BOLD token's mark after amounts in the figures). The branch overview, the debt bridge and the zombie troves' earlier debt in the home page's search come from `mobile.json` (`/api/mobile` on the local server); without it the Branches tab shows the branch cards from the trove snapshot. Vercel (`vercel.json`) and the local server serve it at each address |
 | `public/m.html` | The phone layout (`/m`): Overview, Redemptions, Troves (with the Batch Manager Monitor) and Branches (ending with "BOLD debt and supply reduction", the debt bridge, phone only for now) tabs with the same data as `index.html`, from `mobile.json` and, when needed, `troves.json`, `troveops.json`, `redemptions.json` (a shared link to an older redemption) and `tx/<hash>.json`. Phones opening `index.html` are sent there (see Pages and links) |
 | `public/incidents.json` | Redemptions of an exploit, by transaction hash: so far the K3 Capital sBOLD exploit of 18 November 2026 (96 redemptions cashing out BOLD taken from the vault in the same transaction). Read by `queries.js`, which leaves them out of `stats.json`, `bots.json` and `batches.json`, and by the page, which lists them in the feed with an "exploit" tag and no profit figures and leaves them out of every chart and card. The Troves tab (the troves' records in `trovehits.json`, and the typical and busiest week behind the colour bands) and the Telegram bot keep them, as those troves were redeemed |
 | `public/eth_drawdowns.json` | How often ETH fell by 1–95% within 7 or 30 days (Coinbase, May 2025 – October 2026), for the liquidation context; a static table made from Coinbase ETH-USD minute prices by a separate research script, not part of this repo |
@@ -121,15 +121,15 @@ stored wrong (0 in Alchemy's gaps, doubled by its duplicates) and the net profit
 
 ## Pages and links
 
-The site is one page (`public/index.html`) with four views, each at its own address: `/` (home), `/redemptions`, `/troves`
-and `/methodology`. Choosing a tab changes the view and the address without reloading. Shared links are
+The site is one page (`public/index.html`) with five views, each at its own address: `/` (home), `/redemptions`, `/troves`,
+`/branches` and `/methodology`. Choosing a tab changes the view and the address without reloading. Shared links are
 `/troves?trove=<branch>:<trove id>` and `/redemptions?tx=<hash>`; the bot's alerts link to `/troves?trove=…`. Older
 links keep working: `/?trove=…`, `/?tx=…`, `#troves`, `#troves/<search>` and `#how` open the right view and are rewritten
 to the new form.
 
 Phones get their own layout, `public/m.html` at `/m`. A short script at the top of `index.html` sends phones there (a browser that
 reports an iPhone, an iPod or an Android phone, i.e. Android with "Mobile"), keeping the tab and the trove, redemption or search the
-address names: `/troves?trove=…` opens that trove on the phone, `/redemptions` its tab, `?tx=…` that redemption. iPads (Safari reports
+address names: `/troves?trove=…` opens that trove on the phone, `/redemptions` and `/branches` their tabs, `?tx=…` that redemption. iPads (Safari reports
 a desktop browser) and Android tablets keep the desktop page, and so does `/methodology`, which the phone layout does not have.
 `?desktop` keeps the desktop page for the rest of the visit (session storage). The phone page reads the local API when it finds one
 and the published files otherwise, as `index.html` does.
