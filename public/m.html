@@ -109,6 +109,9 @@
         .bhead .bk, #spSplit .bk, #spTitle .bk { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
         .bhead .bv { font-size: 22px; font-weight: 600; margin-top: 4px; } .bhead .bu { font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; color: var(--muted); } .bhead .bs, #spSplit .bs, #spTitle .bs { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
         @media (max-width: 480px) { .bhead { grid-template-columns: 1fr 1fr; row-gap: 18px; } .bhead .bv { font-size: 20px; } }
+        .bold-ico { display: inline-block; width: .8em; height: .8em; margin-left: .24em; vertical-align: -.06em; flex: none; }   /* the BOLD token after amounts */
+        /* the header's update: the text fades and drifts out, the next one in, while the width follows, so the dot glides */
+        .age { display: inline-block; white-space: nowrap; overflow: hidden; vertical-align: bottom; }
         .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
         input::placeholder { color: #6c6b66; }
         /* the menu: a bar across the bottom edge; a short lit line slides along its top edge to the tab shown */
@@ -144,8 +147,9 @@
     <header id="top" class="sticky top-0 z-30" style="padding-top: env(safe-area-inset-top)">
         <div class="flex items-center justify-between px-4 h-14">
             <img src="/boldbot-logo-v5.svg" alt="boldbot.io" class="h-6 w-auto">
-            <div class="flex items-center gap-2 text-[12px] mono px-2.5 py-1 rounded-full" style="color: var(--ink-2); background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07)">
-                <span class="relative flex w-2 h-2"><span class="absolute inline-flex h-full w-full rounded-full opacity-60 animate-ping" style="background: var(--good)"></span><span class="relative inline-flex w-2 h-2 rounded-full" style="background: var(--good)"></span></span><span id="age">–</span></div>
+            <!-- the update: the pulsing dot and the time since; a tap shows its block for a few seconds -->
+            <button id="ageBtn" type="button" class="tap flex items-center gap-2 text-[12px] mono py-1" style="color: var(--ink-2)" aria-label="Time since the latest update; tap for its block">
+                <span class="relative flex w-2 h-2"><span class="absolute inline-flex h-full w-full rounded-full opacity-60 animate-ping" style="background: var(--good)"></span><span class="relative inline-flex w-2 h-2 rounded-full" style="background: var(--good)"></span></span><span id="age" class="age">–</span></button>
         </div>
     </header>
 
@@ -187,6 +191,21 @@
                 <div class="flex items-baseline justify-between"><div class="h2">Branches now</div><button data-go="branches" class="text-[13px]" style="color: #8bb8f0">More ›</button></div>
                 <div id="homeBranches" class="mt-1"></div>
             </div>
+            <!-- the disclaimer and the support address, as at the foot of the desktop page (the overview only) -->
+            <footer class="card text-center" style="padding-top: 28px">
+                <div class="text-[10.5px] leading-relaxed" style="color: #6c6b66">
+                    <span class="text-[10px] font-semibold uppercase tracking-[.08em]">Disclaimer</span><br>
+                    This dashboard is an independent project. It is not affiliated with, endorsed by or otherwise associated with Liquity AG or the
+                    Liquity protocol. References to Liquity and BOLD serve solely to identify the protocol whose public on-chain data is analyzed. All
+                    information is provided for informational purposes only, without any warranty as to its accuracy or completeness, and does not
+                    constitute financial, investment or legal advice.
+                </div>
+                <div class="mt-6 pt-5 flex flex-col items-center gap-2.5 text-[12px]" style="border-top: 1px solid rgba(255,255,255,.06); color: var(--muted)">
+                    <span>Support the project:</span>
+                    <span class="inline-flex items-center gap-1"><span class="mono text-[11px] break-all px-2 py-1 rounded" style="background: rgba(255,255,255,.04); color: var(--ink-2)">0x33E0958B98C384c39CA6ccc799119e400a025354</span><button type="button" id="tipCopy" class="copy tap ml-1" data-copy="0x33E0958B98C384c39CA6ccc799119e400a025354" aria-label="Copy the address"></button></span>
+                    <div>Vibecoded with <span role="img" aria-label="love">❤️</span> by oordinal</div>
+                </div>
+            </footer>
         </section>
 
         <!-- 2. My trove -->
@@ -200,16 +219,6 @@
             </form>
             <div id="troveOut"></div>
             <div id="troveStats" class="tiles grid grid-cols-2 gap-3"></div>
-            <!-- Debt concentration: the largest troves that together hold 80% of the debt -->
-            <div class="card">
-                <div class="h2">Debt concentration</div>
-                <p class="text-[12px] mt-1" style="color: var(--muted)">The largest troves that together hold 80% of the BOLD debt. Tap one for its details.</p>
-                <div id="concBranch" class="seg3 mt-3"></div>
-                <div id="concHead" class="tiles grid grid-cols-2 mt-4"></div>
-                <div id="concBar" class="mt-5"></div>
-                <div id="concList" class="mt-4"></div>
-                <button id="concMore" class="tap block mx-auto mt-3 px-4 py-2 text-[14px] font-medium" style="color: #8bb8f0"></button>
-            </div>
             <div class="card">
                 <div class="h2">Batch Manager Monitor</div>
                 <p class="text-[12px] mt-1" style="color: var(--muted)">Batch managers set one rate for all the troves in their batch. Score out of 100 over 90 days. Tap one for its details.</p>
@@ -252,6 +261,16 @@
                 <div id="btLegend" class="flex flex-wrap gap-x-4 gap-y-1 text-[12px] mt-2" style="color: var(--ink-2)"></div>
             </div>
             <div id="branchCards" class="space-y-4"></div>
+            <!-- Debt concentration: the largest troves that together hold 80% of the debt -->
+            <div class="card">
+                <div class="h2">Debt concentration</div>
+                <p class="text-[12px] mt-1" style="color: var(--muted)">The largest troves that together hold 80% of the BOLD debt. Tap one for its details.</p>
+                <div id="concBranch" class="seg3 mt-3"></div>
+                <div id="concHead" class="tiles grid grid-cols-2 mt-4"></div>
+                <div id="concBar" class="mt-5"></div>
+                <div id="concList" class="mt-4"></div>
+                <button id="concMore" class="tap block mx-auto mt-3 px-4 py-2 text-[14px] font-medium" style="color: #8bb8f0"></button>
+            </div>
             <!-- BOLD debt and supply reduction: the debt bridge (mobile.json's supply) -->
     <div class="card" id="spCard">
         <div class="h2">BOLD debt and supply reduction</div>
@@ -324,6 +343,41 @@
         const line = (k, v) => `<div class="line"><span>${k}</span><span>${v}</span></div>`;
         const COPY_ICON = '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
         const CHECK_ICON = '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>';
+        // The BOLD token's mark instead of the word "BOLD" after a number in the figures (14 px and up, as on the desktop page); sentences,
+        // headings, hints, switches and the menu keep the word. Also after the value of a figure whose label names BOLD. Only the parts of the
+        // page that changed are looked at, once per frame
+        const BOLD_ICO = '<svg class="bold-ico" viewBox="0 0 24 24" role="img" aria-label="BOLD"><circle cx="12" cy="12" r="12" fill="#63D77D"/><path fill="#1C1D4F" fill-rule="evenodd" d="M8.692 3.423H6v16.154h5.385v-.647a5.923 5.923 0 1 0 0-10.553V3.423H8.692Zm2.693 4.954a5.923 5.923 0 0 0-3.23 5.277 5.923 5.923 0 0 0 3.23 5.276V8.377Z" clip-rule="evenodd"/></svg>';
+        const BOLD_RE = /(\d[\d.,]*\s?[KMBkmb]?)\s+BOLD\b/, BOLD_SKIP = 'p, h1, h2, h3, .h2, .label, .bk, option, title, svg, [data-hint], [data-hint-body], .seg3, .dock, .chip, .lp-bubble, .no-bold';
+        const BOLD_LABEL = /^(redeemed, 30 days|total debt|bold redeemed)/i;
+        function boldify(root) {
+            const hits = [];
+            if (root.nodeType === 3) { if (BOLD_RE.test(root.nodeValue)) hits.push(root); }
+            else { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => BOLD_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT }); while (w.nextNode()) hits.push(w.currentNode); }
+            for (const n of hits) {
+                // a figure, not a sentence: short text only
+                const el = n.parentElement; if (!el || !el.isConnected || n.nodeValue.trim().length > 40 || el.closest(BOLD_SKIP) || parseFloat(getComputedStyle(el).fontSize) < 14) continue;
+                const tmp = document.createElement('span');
+                tmp.innerHTML = esc(n.nodeValue).replace(new RegExp(BOLD_RE.source, 'g'), (m, num) => `<span class="whitespace-nowrap">${num}${BOLD_ICO}</span>`);
+                n.replaceWith(...tmp.childNodes);
+            }
+            const box = root.nodeType === 1 ? root : root.parentElement;
+            for (const k of [...(box?.parentElement?.querySelectorAll('.label') || [])]) {
+                if (!BOLD_LABEL.test(k.textContent.trim())) continue;
+                const v = k.nextElementSibling;
+                if (!v || v.querySelector('.bold-ico') || !/\d/.test(v.textContent) || /BOLD/.test(v.textContent) || parseFloat(getComputedStyle(v).fontSize) < 18) continue;
+                v.insertAdjacentHTML('beforeend', BOLD_ICO);
+            }
+            // the overview's "Redeemed this week": its number has a block of its own (and counts up, so the mark comes back after each step)
+            const hero = $('heroBold'); if (hero && /\d/.test(hero.textContent) && !hero.querySelector('.bold-ico')) hero.insertAdjacentHTML('beforeend', BOLD_ICO);
+        }
+        let boldRoots = new Set(), boldPending = false;
+        new MutationObserver(records => {
+            for (const r of records) { if (r.type === 'characterData') boldRoots.add(r.target); else r.addedNodes.forEach(n => (n.nodeType === 1 || n.nodeType === 3) && boldRoots.add(n)); }
+            if (boldPending || !boldRoots.size) return; boldPending = true;
+            requestAnimationFrame(() => { const roots = [...boldRoots]; boldRoots = new Set(); boldPending = false; roots.forEach(n => n.isConnected && boldify(n)); });
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+
+        $('tipCopy').innerHTML = COPY_ICON;   // the overview's support address
         const copyBtn = (v, what) => `<button type="button" class="copy tap ml-1" data-copy="${esc(v)}" aria-label="Copy ${esc(what)}">${COPY_ICON}</button>`;
         async function copyText(v) {
             try { await navigator.clipboard.writeText(v); return true; } catch {}
@@ -344,7 +398,28 @@
             if (btn) { ind.style.width = `${btn.offsetWidth}px`; ind.style.transform = `translateX(${btn.offsetLeft}px)`; }
         }
 
-        let M = null, TV = null, period = 'd7', shown = 15;
+        let M = null, TV = null, period = 'd30', shown = 15;   // the Redemptions tab opens on 30 days
+        // the header's update: a tap shows the block of the latest update for 4 seconds, then the time since again
+        let ageTimer = null;
+        const ageSwap = text => {
+            const el = $('age'), from = el.getBoundingClientRect().width, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            el.getAnimations().forEach(a => a.cancel());
+            const out = [{ opacity: 1, transform: 'none', filter: 'none' }, { opacity: 0, transform: 'translateY(-4px)', filter: 'blur(2px)' }];
+            el.animate(still ? out.map(({ opacity }) => ({ opacity })) : out, { duration: still ? 150 : 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
+                // the next text at its own width; the width moves there from the old one while the text comes in from just below
+                el.innerText = text; const to = el.getBoundingClientRect().width;
+                el.getAnimations().forEach(a => a.cancel());
+                if (!still) el.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+                el.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(4px)', filter: 'blur(2px)' }, { opacity: 1, transform: 'none', filter: 'none' }],
+                    { duration: still ? 150 : 340, easing: 'ease-out', delay: still ? 0 : 60, fill: 'backwards' });   // hidden until it starts
+            }).catch(() => {});   // a second tap cancels the step under way
+        };
+        document.addEventListener('click', e => {
+            if (!e.target.closest('#ageBtn') || !M) return;
+            clearTimeout(ageTimer);
+            ageSwap(M.block ? `block ${fmt(M.block)}` : ago(M.updated));
+            ageTimer = setTimeout(() => { ageTimer = null; ageSwap(ago(M.updated)); }, 4000);
+        });
         // chart tooltips: a filled dot in each series' colour
         const DOT_TIP = { usePointStyle: true, boxWidth: 8, boxHeight: 8, boxPadding: 4, callbacks: {
             labelColor: i => { const c = i.dataset.pointBackgroundColor?.[i.dataIndex] || i.dataset.pointBackgroundColor || i.dataset.backgroundColor || i.dataset.borderColor; return { borderColor: c, backgroundColor: c }; },
@@ -363,7 +438,7 @@
             placeGlow(); history.replaceState(null, '', view === 'home' ? location.pathname : `#${view}`); scrollTo({ top: 0 });
             if (view === 'trove') renderTroves();
             if (view === 'redemptions') periodSwitch();
-            if (view === 'branches') { renderTrends(); renderSupply(); }
+            if (view === 'branches') { renderTrends(); renderSupply(); loadTroves().then(renderConc); }   // Debt concentration: the trove snapshot
             if (view === 'home') { findSwitch('home'); demoStart(); } else demoStop();
         }
         document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
@@ -465,7 +540,7 @@
         function renderHome() {
             const a = M.activity, mk = M.market, w = M.periods.d7;
             renderConditions();
-            $('age').innerText = ago(M.updated);
+            if (!ageTimer) $('age').innerText = ago(M.updated);
             $('heroBold').innerText = compact(a.d7.bold);
             $('heroSub').innerHTML = `BOLD in ${fmt(a.d7.txs)} redemptions by ${fmt(w.redeemers)} senders · typical week <span class="mono">${compact(a.typicalWeek)}</span>`;
             const w12 = M.weeks.slice(-12);
@@ -740,7 +815,7 @@
             // three figures that add up: the net change, its two sides (minted and burned), and how much of the BOLD redeemed the same troves
             // borrowed back
             const minted = sumOf(x, MINT), burned = sumOf(x, BURN), change = x.end - x.start, redNet = x.redeemed - x.reborrowed, others = change + redNet;
-            headEl.innerHTML = [['Net change in debt', `${change >= 0 ? '+' : '−'}${compact(Math.abs(change))}`, `in ${days} days`],
+            headEl.innerHTML = [['Net change in debt', `${change >= 0 ? '+' : '−'}${compact(Math.abs(change))}${BOLD_ICO}`, `in ${days} days`],
                 ['Debt reduction', `${change > 0 ? '−' : ''}${fmt(Math.abs(change / x.start * 100), 1)}%`, `in ${days} days`],
                 ['Redemptions\' net effect', `${redNet > 0 ? '−' : '+'}${fmt(Math.abs(redNet / x.start * 100), 1)}%`,
                     `${compact(Math.abs(redNet))} net of re-borrowing, on the debt ${days} days ago (${compact(x.start)})`],
@@ -821,7 +896,7 @@
                 return `<div class="card"${i ? ' style="border-top: 0"' : ''}>
                 <div class="flex items-center justify-between"><span class="inline-flex items-center gap-2 text-[17px] font-semibold">${icon(n, 'w-6 h-6')}${n}</span><span class="text-[12px] mono" style="color: var(--muted)">${compact(b.debt)} BOLD debt</span></div>
                 <div class="tiles grid grid-cols-2 gap-3 mt-3">${fig('Share of redemptions', pct(b.share, 1))}${fig('Average rate', pct(b.avgRate))}
-                    ${fig('Pool yield, 30 days', pct(b.yield30), `now ${pct(b.yieldNow)}`)}${fig('Redeemed, 30 days', compact(b.redeemed30))}</div>
+                    ${b.yield7 !== undefined ? fig('Pool yield, 7 days', pct(b.yield7), `now ${pct(b.yieldNow)}`) : fig('Pool yield, 30 days', pct(b.yield30), `now ${pct(b.yieldNow)}`)}${fig('Redeemed, 30 days', compact(b.redeemed30))}</div>
                 <div class="mt-3"><div class="flex justify-between text-[12px]" style="color: var(--muted)"><span>Stability Pool covers</span><span class="mono">${fmt(cov, 0)}% of debt</span></div>
                     <div class="bar mt-1.5"><span style="width:${Math.min(cov, 100)}%; background:${BT_COLORS[n]}"></span></div></div>${ratioRow(n, b, top)}</div>`;
             }).join('');
@@ -846,7 +921,7 @@
         let sheetChart = null;
         function openSheet(html, after) {
             lpChatStop();
-            $('sheetBody').innerHTML = html; $('sheetBody').scrollTop = 0;
+            $('sheetBody').innerHTML = html; $('sheetBody').scrollTop = 0; $('sheetBody').classList.remove('no-bold');
             $('scrim').classList.add('on'); $('sheet').classList.add('on'); $('sheet').style.transform = ''; document.body.style.overflow = 'hidden';
             if (after) requestAnimationFrame(after);
         }
@@ -890,7 +965,7 @@
         }
         async function openRedemption(tx) {
             const r = M.latest.find(x => x.tx === tx) || await findRedemption(tx); if (!r) return;
-            openSheet(redemptionHtml(r, null));
+            openSheet(redemptionHtml(r, null)); $('sheetBody').classList.add('no-bold');   // a redemption: the marks are set in its markup (the amount, each branch)
             if (!detailCache.has(tx)) detailCache.set(tx, await fetch(DATA.tx(tx)).then(x => x.ok ? x.json() : { error: x.status }).catch(e => ({ error: e.message })));
             if ($('sheet').classList.contains('on')) { const top = $('sheetBody').scrollTop; $('sheetBody').innerHTML = redemptionHtml(r, detailCache.get(tx)); $('sheetBody').scrollTop = top; }
         }
@@ -908,7 +983,7 @@
                 for (const t of d.troves) { const k = `${t.branch}:${t.trove_id}`, x = troves.get(k) ?? { ...t, debt: 0, hits: 0 }; x.debt += t.debt_redeemed; x.hits++; troves.set(k, x); }
                 const list = [...troves.values()].sort((a, b) => b.debt - a.debt);
                 detail = `<div class="sec"><div class="sec-title">By branch</div>${by.map(x => `<div class="py-2 border-b border-white/5 last:border-0">
-                        <div class="flex items-center justify-between py-1"><span class="inline-flex items-center gap-2 font-semibold">${icon(x.b)}${x.b}</span><span class="mono font-semibold">${compact(x.bold)} BOLD</span></div>
+                        <div class="flex items-center justify-between py-1"><span class="inline-flex items-center gap-2 font-semibold">${icon(x.b)}${x.b}</span><span class="mono font-semibold whitespace-nowrap">${compact(x.bold)}${BOLD_ICO}</span></div>
                         ${line('Collateral paid out', `${fmt(x.coll, 4)} ${x.b}`)}${line('Fee left in the troves', `${fmt(x.fee, 4)} ${x.b}`)}${line('Redemption price', usd(x.redemption, 2))}${line('Market price', usd(x.market, 2))}</div>`).join('')}</div>
                     <div class="sec"><div class="sec-title">Troves hit · ${list.length}</div>${list.slice(0, 30).map(t => `<button data-trove="${t.trove_id}" class="tap w-full text-left flex items-center gap-3 py-2.5 border-b border-white/5 last:border-0 rounded-lg">
                         ${icon(t.branch, 'w-5 h-5')}<div class="flex-1 min-w-0"><div class="text-[14px] mono">${short(t.trove_id)}${t.hits > 1 ? ` <span class="text-[10px] px-1 rounded" style="background: rgba(250,178,25,.12); color: var(--warn)">hit ${t.hits}×</span>` : ''}</div>
@@ -918,7 +993,7 @@
             const netTone = r.net == null ? 'var(--ink-1)' : r.net >= 0 ? 'var(--good)' : 'var(--bad)';
             return `<div class="flex items-start justify-between gap-3">
                     <div><div class="flex -space-x-1.5 mb-2">${r.branches.split(',').map(b => icon(b, 'w-6 h-6 ring-2 ring-[#0d1118]')).join('')}</div>
-                        <div class="text-[30px] font-semibold tracking-tight mono leading-none">${compact(r.bold)} <span class="text-[16px]" style="color: var(--muted)">BOLD</span></div>
+                        <div class="text-[30px] font-semibold tracking-tight mono leading-none">${compact(r.bold)}${BOLD_ICO}</div>
                         <div class="text-[13px] mt-1.5" style="color: var(--muted)">${when(r.ts)} · block ${fmt(r.block)} ${r.exploit ? exploitTag : ''}</div>
                         <div class="text-[13px] mono mt-1 flex items-center" style="color: var(--ink-2)">Tx <a href="https://etherscan.io/tx/${r.tx}" target="_blank" rel="noopener" class="ml-1.5" style="color: #8bb8f0">${short(r.tx)}</a>${copyBtn(r.tx, 'transaction hash')}</div></div>${closeBtn}</div>
                 ${r.exploit ? `<div class="mt-3 text-[12px] rounded-lg px-3 py-2" style="background: rgba(251,113,133,.1); color: #fda4af">Redeemed during the K3 Capital exploit: BOLD taken from the sBOLD vault in the same transaction, not bought on the market.</div>` : ''}

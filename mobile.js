@@ -182,14 +182,17 @@ function mobileData({ reds, troves, bm, status, hits, flows, debtAt }) {
         v.share = R((tu ? unb[k] / tu : v.debt / td) * 100, 1);
         const ps = bm.branches[k].samples, last = ps[ps.length - 1];
         v.avgRate = last[3];
-        // pool yield, last 30 days, as on the desktop card: BOLD minted to the pool and the change in what is not yet minted,
-        // over the time-weighted deposits
-        const frm = bm.end - 30 * 86400;
-        let i0 = 0; ps.forEach((p, i) => { if (p[0] <= frm) i0 = i; });
-        const paid = ps.slice(i0 + 1).reduce((a, p) => a + p[6], 0) + last[5] - ps[i0][5];
-        let area = 0; for (let i = i0; i < ps.length - 1; i++) area += ps[i][2] * (ps[i + 1][0] - ps[i][0]);
-        const span = last[0] - ps[i0][0];
-        v.yield30 = span && area ? R(paid / (area / span) / (span / (365 * 86400)) * 100, 2) : null;
+        // pool yield over the last 7 and 30 days, as on the desktop card: BOLD minted to the pool and the change in what is not yet
+        // minted, over the time-weighted deposits (the phone's branch cards show 7 days; 30 days kept for pages published before)
+        const poolYield = days => {
+            const frm = bm.end - days * 86400;
+            let i0 = 0; ps.forEach((p, i) => { if (p[0] <= frm) i0 = i; });
+            const paid = ps.slice(i0 + 1).reduce((a, p) => a + p[6], 0) + last[5] - ps[i0][5];
+            let area = 0; for (let i = i0; i < ps.length - 1; i++) area += ps[i][2] * (ps[i + 1][0] - ps[i][0]);
+            const span = last[0] - ps[i0][0];
+            return span && area ? R(paid / (area / span) / (span / (365 * 86400)) * 100, 2) : null;
+        };
+        v.yield7 = poolYield(7); v.yield30 = poolYield(30);
         v.yieldNow = last[2] ? R(0.75 * last[4] / last[2] * 100, 2) : null;
         v.redeemed30 = Math.round(sum(bm.branches[k].redeemed.filter(x => x[0] > bm.end - 30 * 86400), x => x[1]));
     }

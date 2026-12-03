@@ -2291,7 +2291,7 @@
             const summary = `
                 <div class="text-sm leading-relaxed space-y-1.5" style="color: var(--ink-2)">
                     <p>
-                        Redeemed <b class="text-white num">${fmt(r.amount, 2)} BOLD</b> from <b class="text-white">${countTroves(d.troves)}</b>
+                        Redeemed <b class="text-white num whitespace-nowrap">${fmt(r.amount, 2)}${BOLD_ICO}</b> from <b class="text-white">${countTroves(d.troves)}</b>
                         on ${branches.length} branch${branches.length === 1 ? '' : 'es'}${calls > 1 ? ` in <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium" style="background: rgba(250,178,25,.12); color: var(--warn); border: 1px solid rgba(250,178,25,.35)">${calls} redemption calls</span>` : ''}.
                         Sent by ${addrLink(r.sender)}
                         ${r.via_contract ? `through contract ${addrLink(r.to_address)}` : 'directly to the CollateralRegistry'}.
@@ -3979,7 +3979,7 @@
             renderBranchCards();
             if (SUP?.supply) { $('spCard').classList.remove('hidden'); renderSupply(); }
         }
-        // the branches as on the phone (mobile.json's branches): debt, share of redemptions, rate, pool yield, redeemed, the pool's
+        // the branches as on the phone (mobile.json's branches): debt, share of redemptions, rate, pool yield (7 days, from batch_managers.json), redeemed, the pool's
         // coverage and the collateral ratio against its critical level
         // the phone's score ring (m.html scoreRing): a ring filled in proportion to the score, the score inside
         const scoreRing = (s, size = 'w-11 h-11', text = 'text-[13px]') => `<div class="${size} rounded-full grid place-items-center shrink-0 ml-auto" style="background: conic-gradient(${s == null ? 'rgba(255,255,255,.08) 0' : `#3987e5 ${s * 3.6}deg, rgba(255,255,255,.08) 0`}); padding: 3px">
@@ -4000,11 +4000,11 @@
                         <span class="text-[12px] mono" style="color: var(--muted)">${tb ? `${fmt(tb.active)} troves` : ''}</span></div>
                     <div class="mt-4"><div class="kicker">Debt</div><div class="text-[34px] font-semibold tracking-tight mono leading-tight mt-1">${compact(b.debt)} BOLD</div></div>
                     <div class="brfigs grid gap-y-5 mt-6">${fig('Share of redemptions', pc(b.share, 1))}${fig('Average rate', pc(b.avgRate))}
-                        ${fig('Pool yield, 30 days', pc(b.yield30), `now ${pc(b.yieldNow)}`)}${fig('Redeemed, 30 days', `${compact(b.redeemed30)} BOLD`)}</div>
+                        ${fig('Pool yield, 7 days', pc(bm?.branches?.[n] ? poolYield(n, 7).avg : null), `now ${pc(b.yieldNow)}`)}${fig('Redeemed, 30 days', `${compact(b.redeemed30)} BOLD`)}</div>
                     <div class="mt-7"><div class="flex justify-between text-[12px]" style="color: var(--muted)"><span>Stability Pool covers</span><span class="mono" style="color: var(--ink-1)">${fmt(cov, 0)}% of debt</span></div>
                         <div class="brbar mt-2"><span style="width: ${Math.min(cov, 100)}%; background: ${BR_COL[n]}"></span></div>
                         <div class="text-[11px] mt-1.5 mono" style="color: var(--muted)">${compact(b.sp)} BOLD in the pool</div></div>
-                    <div class="mt-5"><div class="flex justify-between gap-3 text-[12px]" style="color: var(--muted)"><span>Collateral ratio</span>
+                    <div class="mt-5"><div class="flex justify-between gap-3 text-[12px]" style="color: var(--muted)"><span class="inline-flex items-center">Collateral ratio${infoTip(`Liquity's thresholds for ${n}: every trove must stay above ${fmt(b.mcr, 0)}% (minimum ratio), below which it can be liquidated. If the branch as a whole falls below ${fmt(b.ccr, 0)}% (critical ratio), operations that would lower it further are restricted; below ${fmt(b.scr, 0)}% (shutdown ratio), the branch can be shut down.`, 'Collateral ratio')}</span>
                         <span><span class="mono" style="color: var(--ink-1)">${fmt(b.tcr, 0)}%</span> · <span style="color: ${color}">${state}</span></span></div>
                         <div class="relative mt-2 h-1.5 rounded-full" style="background: rgba(255,255,255,.06)">
                             <span class="absolute inset-y-0 left-0 rounded-full" style="width: ${X(b.tcr)}%; background: ${b.tcr < b.ccr ? color : BR_COL[n]}"></span>
@@ -4315,6 +4315,20 @@
         // pool's time-weighted deposits, including what the pools received during an exploit (named on hover); now: the rate it accrues at the latest sample,
         // 75% of the interest a year over the deposits. Liquidation gains (collateral) are not included
         let bsView = 'redeemed';
+        // A branch's Stability Pool yield over its last `days` (yearly, %), from the 2-hour samples (batch_managers.json); the card beside Branch
+        // trends and the branch overview (7 days). pools: [time, pool / debt, average rate, debt, pool deposits, interest a year, not yet minted,
+        // minted since the previous, minted during an exploit]
+        function poolYield(br, days) {
+            const ps = bm.branches[br].pools, last = ps.at(-1), i0 = Math.max(ps.findLastIndex(p => p[0] <= bm.end - days * 86400), 0), s0 = ps[i0];
+            // BOLD paid to the pool from the period's first sample to the last: minted in between, plus the change in what is not yet minted.
+            // It includes what the pools received during an exploit (the upfront fees of the troves opened in it), named on hover
+            const incident = ps.slice(i0 + 1).reduce((a, p) => a + p[8], 0);
+            const paid = ps.slice(i0 + 1).reduce((a, p) => a + p[7], 0) + last[6] - s0[6];
+            let area = 0;
+            for (let i = i0; i < ps.length - 1; i++) area += ps[i][4] * (ps[i + 1][0] - ps[i][0]);      // deposits, time-weighted
+            const span = last[0] - s0[0], avgDeposits = span ? area / span : null, years = span / (365 * 86400);
+            return { paid, incident, avg: avgDeposits && years ? paid / avgDeposits / years * 100 : null, now: last[4] ? .75 * last[5] / last[4] * 100 : null, pool: last[4] };
+        }
         function renderBranchSide() {
             if (!bm) return;
             $('bsCard').classList.replace('hidden', 'grid');
@@ -4337,18 +4351,7 @@
             } else {
                 $('bsTitle').innerHTML = 'Stability Pool yield' + infoTip('75% of the interest and upfront fees each branch\'s borrowers pay is minted to its Stability Pool as BOLD for the depositors. The yield is that BOLD over the period, as a yearly rate on the pool\'s average deposits; <b>now</b> is the rate it is accruing at, from the interest alone. Liquidation gains, paid in collateral, are not included.', 'Stability Pool yield');
                 $('bsSub').innerText = `Yearly yield paid to depositors · last ${days} days`;
-                const vals = brs.map(br => {
-                    // pools: [time, pool / debt, average rate, debt, pool deposits, interest a year, not yet minted, minted since the previous]
-                    const ps = bm.branches[br].pools, last = ps.at(-1), i0 = Math.max(ps.findLastIndex(p => p[0] <= bm.end - days * 86400), 0), s0 = ps[i0];
-                    // BOLD paid to the pool from the period's first sample to the last: minted in between, plus the change in what is not yet minted.
-                    // It includes what the pools received during an exploit (the upfront fees of the troves opened in it), named on hover
-                    const incident = ps.slice(i0 + 1).reduce((a, p) => a + p[8], 0);
-                    const paid = ps.slice(i0 + 1).reduce((a, p) => a + p[7], 0) + last[6] - s0[6];
-                    let area = 0;
-                    for (let i = i0; i < ps.length - 1; i++) area += ps[i][4] * (ps[i + 1][0] - ps[i][0]);      // deposits, time-weighted
-                    const span = last[0] - s0[0], avgDeposits = span ? area / span : null, years = span / (365 * 86400);
-                    return { br, paid, incident, avg: avgDeposits && years ? paid / avgDeposits / years * 100 : null, now: last[4] ? .75 * last[5] / last[4] * 100 : null, pool: last[4] };
-                });
+                const vals = brs.map(br => ({ br, ...poolYield(br, days) }));
                 const inc = [...exploitOf.values()][0], exNote = v => v.incident >= 1 && inc
                     ? ` class="tip-target" data-tip="${esc(`Including ${compact(v.incident)} BOLD paid to the pool from the upfront fees of the troves opened during the ${inc.name || inc.title}`)}"` : '';
                 const incTotal = vals.reduce((a, v) => a + v.incident, 0);
@@ -4378,6 +4381,7 @@
             renderBranchTrends();
             renderBranchSide();
             if (tv) renderConcentration();       // the batch managers' names in its list
+            if (SUP) renderBranchCards();        // the overview's 7-day pool yield
         }
 
         // A batch's figures over the last `days` days: rate changes, early ones, upfront fees, raises above another batch, hits, BOLD
