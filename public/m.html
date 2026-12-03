@@ -98,6 +98,12 @@
         @keyframes lpBlink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
         .lp-feature { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
         .lp-ficon { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: rgba(57,135,229,.12); color: #8bb8f0; font-size: 13px; }
+        /* "How …" links and the explainer panels they open (the essentials of the desktop's Methodology) */
+        .how-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: #8bb8f0; padding: 4px 0; }
+        .how-link svg { width: 15px; height: 15px; flex-shrink: 0; }
+        .how-h { font-size: 14px; font-weight: 600; color: #fff; margin-top: 26px; }
+        .how-p { font-size: 13px; line-height: 1.6; color: var(--ink-2); margin-top: 6px; }
+        .how-box { border-radius: 14px; padding: 14px; margin-top: 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); }
         .lp-cmd { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; color: #8bb8f0; }
         @media (prefers-reduced-motion: reduce) { .lp-bubble, .lp-keys, .lp-typing span { animation: none !important; } }
         @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -109,9 +115,22 @@
         .bhead .bk, #spSplit .bk, #spTitle .bk { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
         .bhead .bv { font-size: 22px; font-weight: 600; margin-top: 4px; } .bhead .bu { font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; color: var(--muted); } .bhead .bs, #spSplit .bs, #spTitle .bs { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
         @media (max-width: 480px) { .bhead { grid-template-columns: 1fr 1fr; row-gap: 18px; } .bhead .bv { font-size: 20px; } }
-        .bold-ico { display: inline-block; width: .8em; height: .8em; margin-left: .24em; vertical-align: -.06em; flex: none; }   /* the BOLD token after amounts */
+        .bold-ico { display: inline-block; width: .8em; height: .8em; margin-left: .24em; vertical-align: -.06em; flex: none; overflow: visible; }   /* the BOLD token after amounts */
         /* the header's update: the text fades and drifts out, the next one in, while the width follows, so the dot glides */
         .age { display: inline-block; white-space: nowrap; overflow: hidden; vertical-align: bottom; }
+        /* the trove panel's bookmark (troves saved on this phone) and its short message */
+        .bm-btn { transition: transform .15s, background .2s, color .2s; }
+        .bm-btn:active { transform: scale(.88); }
+        .bm-btn.on { color: #8bb8f0; background: rgba(57,135,229,.18) !important; box-shadow: inset 0 0 0 1px rgba(57,135,229,.45); }
+        .bm-btn.pop svg { animation: bmPop .35s cubic-bezier(.2,.9,.25,1.4); }
+        @keyframes bmPop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+        /* the saved troves' panel (Troves tab and overview): a lightly blue box; it fades up when it has gained a trove */
+        .saved-panel { padding: 14px 14px 6px; border-radius: 16px; background: linear-gradient(180deg, rgba(57,135,229,.10), rgba(57,135,229,.03)); border: 1px solid rgba(57,135,229,.35); }
+        .saved-in { animation: savedIn .5s cubic-bezier(.2,.9,.25,1) both; }
+        @keyframes savedIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .saved-in { animation: none; } }
+        .bm-toast { position: fixed; left: 0; right: 0; margin-inline: auto; width: max-content; bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 70; padding: 9px 14px; border-radius: 999px;
+            font-size: 13px; background: rgba(20,26,36,.95); border: 1px solid rgba(255,255,255,.1); color: var(--ink-1); box-shadow: 0 10px 30px -10px rgba(0,0,0,.8); animation: toastIn .35s cubic-bezier(.2,.9,.25,1) both; }
         .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
         input::placeholder { color: #6c6b66; }
         /* the menu: a bar across the bottom edge; a short lit line slides along its top edge to the tab shown */
@@ -180,6 +199,7 @@
                     <button class="tap h-12 px-5 rounded-xl text-[15px] font-semibold" style="background: linear-gradient(135deg, var(--blue), #3fb0f0); color: #fff">Find</button>
                 </form>
                 <div id="homeOut" class="mt-3"></div>
+                <div id="homeSaved" class="mt-4" hidden></div>
                 <div id="demo" class="mt-4"></div>
             </div>
             <div class="card">
@@ -218,16 +238,20 @@
                 <button class="tap h-12 px-5 rounded-xl text-[15px] font-semibold" style="background: linear-gradient(135deg, var(--blue), #3fb0f0); color: #fff">Check</button>
             </form>
             <div id="troveOut"></div>
+            <!-- the troves saved on this phone (localStorage: no account) -->
+            <div id="savedCard" class="card" hidden></div>
             <div id="troveStats" class="tiles grid grid-cols-2 gap-3"></div>
             <div class="card">
                 <div class="h2">Batch Manager Monitor</div>
                 <p class="text-[12px] mt-1" style="color: var(--muted)">Batch managers set one rate for all the troves in their batch. Score out of 100 over 90 days. Tap one for its details.</p>
+                <button type="button" data-how="score" data-label="How the score works" class="tap how-link mt-1"></button>
                 <div id="managers" class="mt-2"></div>
                 <button id="mgrMore" class="tap block hidden mx-auto mt-3 px-4 py-2 text-[14px] font-medium" style="color: #8bb8f0"></button>
             </div>
             <div class="card">
                 <div class="h2">Next in the redemption queue</div>
                 <p class="text-[12px] mt-1" style="color: var(--muted)">The troves a redemption on the branch reaches first, lowest rate first. Tap one for its details.</p>
+                <button type="button" data-how="queue" data-label="How the redemption queue works" class="tap how-link mt-1"></button>
                 <div id="queueBranch" class="flex gap-2 mt-3"></div>
                 <div id="queueList" class="mt-2"></div>
                 <button id="queueMore" class="tap block hidden mx-auto mt-3 px-4 py-2 text-[14px] font-medium" style="color: #8bb8f0">Load more</button>
@@ -346,7 +370,7 @@
         // The BOLD token's mark instead of the word "BOLD" after a number in the figures (14 px and up, as on the desktop page); sentences,
         // headings, hints, switches and the menu keep the word. Also after the value of a figure whose label names BOLD. Only the parts of the
         // page that changed are looked at, once per frame
-        const BOLD_ICO = '<svg class="bold-ico" viewBox="0 0 24 24" role="img" aria-label="BOLD"><circle cx="12" cy="12" r="12" fill="#63D77D"/><path fill="#1C1D4F" fill-rule="evenodd" d="M8.692 3.423H6v16.154h5.385v-.647a5.923 5.923 0 1 0 0-10.553V3.423H8.692Zm2.693 4.954a5.923 5.923 0 0 0-3.23 5.277 5.923 5.923 0 0 0 3.23 5.276V8.377Z" clip-rule="evenodd"/></svg>';
+        const BOLD_ICO = '<svg class="bold-ico" viewBox="-0.5 -0.5 25 25" role="img" aria-label="BOLD"><circle cx="12" cy="12" r="12" fill="#63D77D"/><path fill="#1C1D4F" fill-rule="evenodd" d="M8.692 3.423H6v16.154h5.385v-.647a5.923 5.923 0 1 0 0-10.553V3.423H8.692Zm2.693 4.954a5.923 5.923 0 0 0-3.23 5.277 5.923 5.923 0 0 0 3.23 5.276V8.377Z" clip-rule="evenodd"/></svg>';
         const BOLD_RE = /(\d[\d.,]*\s?[KMBkmb]?)\s+BOLD\b/, BOLD_SKIP = 'p, h1, h2, h3, .h2, .label, .bk, option, title, svg, [data-hint], [data-hint-body], .seg3, .dock, .chip, .lp-bubble, .no-bold';
         const BOLD_LABEL = /^(redeemed, 30 days|total debt|bold redeemed)/i;
         function boldify(root) {
@@ -436,10 +460,10 @@
             if (was !== `v-${view}`) fadeIn($(`v-${view}`));
             document.querySelectorAll('.dock-btn').forEach(b => b.dataset.go === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
             placeGlow(); history.replaceState(null, '', view === 'home' ? location.pathname : `#${view}`); scrollTo({ top: 0 });
-            if (view === 'trove') renderTroves();
+            if (view === 'trove') { renderTroves(); renderSaved(); }
             if (view === 'redemptions') periodSwitch();
             if (view === 'branches') { renderTrends(); renderSupply(); loadTroves().then(renderConc); }   // Debt concentration: the trove snapshot
-            if (view === 'home') { findSwitch('home'); demoStart(); } else demoStop();
+            if (view === 'home') { findSwitch('home'); demoStart(); renderSaved(); } else demoStop();
         }
         document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
         addEventListener('resize', placeGlow);
@@ -625,8 +649,127 @@
         }
         document.addEventListener('click', e => {
             if (e.target.closest('[data-tghow]')) { e.preventDefault(); openTgHow(); }
-            if (e.target.closest('[data-sheetback]') && sheetBack) { lpChatStop(); $('sheetBody').innerHTML = sheetBack.html; $('sheetBody').scrollTop = sheetBack.top; sheetBack = null; }
+            if (e.target.closest('[data-sheetback]') && sheetBack) {
+                const back = sheetBack; sheetBack = null; lpChatStop();
+                $('sheetBody').innerHTML = back.html; $('sheetBody').scrollTop = back.top; $('sheetBody').classList.toggle('no-bold', !!back.noBold);
+                sheetAfter = back.after; if (back.after) requestAnimationFrame(back.after);   // a manager's chart is drawn again
+            }
         });
+
+        // "How …" links: the essentials of the desktop's Methodology in a panel, as "How do Telegram alerts work?". Opened from another
+        // panel (a trove, a redemption, a manager), it offers the way back to it
+        const HOW_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 1 4 17Z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 0 20 17Z"/></svg>';
+        const howLink = (topic, text) => `<button type="button" data-how="${topic}" class="tap how-link">${HOW_ICON}${text}</button>`;
+        const howFeature = (sym, title, text) => `<div class="lp-feature"><span class="lp-ficon" aria-hidden="true">${sym}</span><div><div class="text-[13.5px] font-semibold text-white">${title}</div><div class="text-[12.5px] mt-0.5 leading-relaxed" style="color: var(--ink-2)">${text}</div></div></div>`;
+        // the score's parts: 25 points at 0, down to 0 at the limit; the yellow dot is the illustrative batch of the desktop's Methodology
+        const SCORE_HOW = [['Rate', 'points above all borrowers', 3, 1, ['0', '+1.5', '+3'], '+1.0 → 16.7 pts'], ['Fees', '% of debt', 1.5, .3, ['0%', '0.75%', '1.5%'], '0.3% → 20 pts'],
+            ['Raises above others', 'per 30 days', 10, 2, ['0', '5', '10'], '2 → 20 pts'], ['Redemptions', '% of debt redeemed', 20, 5, ['0%', '10%', '20%'], '5% → 18.8 pts']];
+        const scoreMini = ([name, unit, limit, ex, ticks, exText]) => { const f = ex / limit, X0 = 20, W = 104, Y0 = 8, H = 50;
+            return `<div class="rounded-xl p-2.5" style="background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06)">
+                <div class="text-[12px] font-semibold text-white leading-tight">${name}</div><div class="text-[10.5px] leading-tight mt-0.5" style="color: var(--muted)">${unit}</div>
+                <svg viewBox="0 0 140 78" class="w-full mt-1.5" role="img" aria-label="${name}: 25 points at ${ticks[0]}, down to 0 at ${ticks[2]}" style="font: 9px 'JetBrains Mono', monospace; fill: #8a8f98">
+                    <line x1="${X0}" y1="${Y0 + H}" x2="136" y2="${Y0 + H}" stroke="#2a2f37"/><line x1="${X0}" y1="${Y0}" x2="${X0}" y2="${Y0 + H}" stroke="#2a2f37"/>
+                    <text x="${X0 - 4}" y="${Y0 + 3}" text-anchor="end">25</text><text x="${X0 - 4}" y="${Y0 + H + 3}" text-anchor="end">0</text>
+                    <line x1="${X0 + W}" y1="${Y0}" x2="${X0 + W}" y2="${Y0 + H}" stroke="#4a505a" stroke-dasharray="3 3"/>
+                    <polyline points="${X0},${Y0} ${X0 + W},${Y0 + H} 136,${Y0 + H}" fill="none" stroke="#3987e5" stroke-width="2"/>
+                    <circle cx="${X0 + W * f}" cy="${Y0 + H * f}" r="4" fill="#e8c547" stroke="#14171c" stroke-width="2"/>
+                    ${ticks.map((t, i) => `<text x="${X0 + W * i / 2}" y="${Y0 + H + 14}" text-anchor="middle">${t}</text>`).join('')}</svg>
+                <div class="text-[11px] mono mt-0.5" style="color: #e8c547">${exText}</div></div>`; };
+        const HOW = {
+            score: () => ({ kicker: 'Batch Manager Monitor', title: 'How the score works',
+                intro: 'Every batch manager whose batch held at least 50K BOLD on average over the last 90 days gets a score out of 100, in four parts of 25 points. Each part keeps its 25 points when nothing is measured, and loses them in a straight line down to 0 at its limit.',
+                body: `<div class="grid grid-cols-2 gap-2.5 mt-4">${SCORE_HOW.map(scoreMini).join('')}</div>
+                    <p class="text-[12px] mt-2.5" style="color: var(--muted)">The yellow dots are an illustrative batch: 16.7 + 20 + 20 + 18.8 = a score of 75.</p>
+                    <div class="how-box space-y-2.5 text-[12.5px] leading-relaxed" style="color: var(--ink-2)">
+                        <p><b class="text-white">Rate</b> · the batch's average rate over the 90 days, minus the average rate of all BOLD borrowers on the three branches.</p>
+                        <p><b class="text-white">Fees</b> · the management fee and the upfront fees over the 90 days, as a % of the batch's average debt.</p>
+                        <p><b class="text-white">Raises above others</b> · raises just above another batch, per 30 days (below).</p>
+                        <p><b class="text-white">Redemptions</b> · the BOLD redeemed from its troves over the 90 days, as a % of its average debt.</p></div>
+                    <p class="how-p">A low rate costs less but sits earlier in the redemption queue; a high rate is redeemed less but costs more. The score weighs both, so neither alone earns full marks.</p>
+                    <div class="how-h">Early changes and upfront fees</div>
+                    <p class="how-p">A rate change less than 7 days after the batch's last rate update is early. Liquity then charges the batch an upfront fee: 7 days of interest on its debt at the branch's average rate, added to its troves' debt. An update that keeps the same rate costs nothing, but restarts the 7 days.</p>
+                    <div class="how-h">A raise just above another batch</div>
+                    <p class="how-p">It counts when a batch goes from at or below another batch's rate to above it, within 3 hours after that other batch raised its own. Batches that keep doing this to each other push the branch's rates up step by step, and each early step charges an upfront fee.</p>
+                    <svg viewBox="0 0 340 130" class="w-full mt-3" role="img" aria-label="Batch A raises its rate; within 3 hours batch B moves from below A's rate to just above it" style="font: 10.5px Inter, system-ui, sans-serif; fill: #8a8f98">
+                        <line x1="8" y1="98" x2="318" y2="98" stroke="#2a2f37"/>
+                        <polyline points="8,84 110,84 110,56 318,56" fill="none" stroke="#8a8f98" stroke-width="2" stroke-dasharray="5 3"/>
+                        <polyline points="8,72 190,72 190,38 318,38" fill="none" stroke="#3987e5" stroke-width="2"/>
+                        <text x="326" y="60" style="fill: #c9cdd3">A</text><text x="326" y="42" style="fill: #c9cdd3">B</text>
+                        <text x="110" y="16" text-anchor="middle">A raises</text><line x1="110" y1="21" x2="110" y2="52" stroke="#4a505a" stroke-dasharray="2 3"/>
+                        <text x="196" y="16" style="fill: #c9cdd3">B moves just above A</text><line x1="190" y1="21" x2="190" y2="34" stroke="#4a505a" stroke-dasharray="2 3"/>
+                        <line x1="110" y1="108" x2="190" y2="108" stroke="#e8c547"/><line x1="110" y1="104" x2="110" y2="112" stroke="#e8c547"/><line x1="190" y1="104" x2="190" y2="112" stroke="#e8c547"/>
+                        <text x="150" y="126" text-anchor="middle" style="fill: #e8c547">within 3 hours</text></svg>
+                    <div class="how-h flex items-center gap-2 flex-wrap">${busyTag}</div>
+                    <p class="how-p">Shown when a manager's last 7 days hold 5 or more early changes, or 4 or more raises just above another batch.</p>`,
+                foot: 'From the BatchUpdated events of Liquity\'s three branches and this site\'s own redemption records. The redemptions of the K3 Capital exploit are included: those troves were redeemed.' }),
+            breakdown: () => ({ kicker: 'Redemptions', title: 'Reading a redemption\'s breakdown',
+                intro: 'Each redemption\'s result is split into six parts, on two bars at one scale. The <b class="text-white">Edge</b> bar collects what the trade earned, the <b class="text-white">Cost</b> bar what it gave up. The net profit (hatched) fills the shorter bar, so both end at the same point. A part that turns negative moves to the other bar under its own name, such as a BOLD premium when BOLD traded above $1.',
+                body: `<div class="how-box"><div class="text-[12px] mb-3" style="color: var(--muted)">An illustrative redemption of 10,000 BOLD</div>
+                        ${profitBars({ gap: 70, trade: -12, discount: 20, fee: -50, tips: -9, gas: -1 }, 18)}</div>
+                    <div class="how-h">The parts</div>
+                    <div class="mt-1">${[...PARTS.map(([k, label, color]) => [label, color]), ['Net profit', null]].map(([label, color]) => `<div class="py-3 border-b border-white/5 last:border-0">
+                        <div class="flex items-center gap-2 text-[13.5px] font-semibold text-white"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="${color ? `background:${color}` : 'box-shadow: inset 0 0 0 1.5px var(--good)'}"></span>${label}</div>
+                        <p class="text-[12.5px] mt-1 leading-relaxed" style="color: var(--ink-2)">${HOW_PARTS[label][0]}</p>
+                        <p class="text-[11px] mt-1" style="color: var(--muted)">${HOW_PARTS[label][1]}</p></div>`).join('')}</div>`,
+                foot: 'The Redemptions tab\'s From edge to net adds these parts up over the redemptions of the period at normal on-chain prices.' }),
+            profit: () => ({ kicker: 'Redemptions', title: 'Where redeemers\' profit comes from',
+                intro: 'A redeemer buys BOLD, redeems it with Liquity for $1 of collateral per BOLD, and sells the collateral, usually in one transaction through its own contract. It pays off when:',
+                body: `<div class="mono text-[12px] text-white rounded-xl px-3 py-2.5 mt-3 leading-relaxed" style="background: rgba(57,135,229,.08); border: 1px solid rgba(57,135,229,.25)">BOLD discount + oracle gap &gt; redemption fee + trading costs + gas + builder tips</div>
+                    <div class="grid gap-4 mt-5">
+                        ${howFeature('$', 'BOLD discount', 'BOLD bought below $1 earns the difference: at $0.997, 0.3% before costs.')}
+                        ${howFeature('◷', 'Oracle gap', 'Liquity pays out the collateral at its oracle price, which updates only after a large enough move. When the market has risen since, the collateral is worth more than $1 per BOLD. So far, the main source of profit.')}
+                        ${howFeature('%', 'Redemption fee', '0.5% plus a base rate that rises with each redemption (by its amount as a share of BOLD supply) and halves every 6 hours. Paid in collateral, it stays in the redeemed troves.')}
+                        ${howFeature('<svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5Z"/></svg>', 'Gas and builder tips', 'Gas is burned by the network; builder tips are paid to the block builder for inclusion.')}</div>
+                    <div class="how-h">How the figures are measured</div>
+                    <p class="how-p">Gross and net profit come from the redeemer's own transfers in the transaction, valued at Liquity's oracle price. The fee, gas and builder payments are exact; the BOLD discount (Curve BOLD/USDC, the block before) and the oracle gap (ETH on Coinbase and Bitstamp) are estimates at reference prices. The net margin is the net profit over the BOLD bought.</p>
+                    <p class="how-p">When on-chain prices were distorted (Uniswap ETH/USDC more than 3% from the exchange price, as on 29 October 2026), a redemption is left out of From edge to net. The redemptions of the K3 Capital exploit, made with BOLD taken from the sBOLD vault, are left out of the profit figures.</p>`,
+                foot: 'Each redemption opens its own breakdown in the list below; How to read it explains the bars.' }),
+            queue: () => { const w = TV?.weeks || { typical: M.activity.typicalWeek, busiest: M.activity.busiestWeek }; return { kicker: 'Troves', title: 'How the redemption queue works',
+                intro: 'A redemption takes collateral from the troves at the front of each branch\'s queue, and cancels the same value of their debt.',
+                body: `<div class="grid gap-4 mt-5">
+                        ${howFeature('↑', 'Lowest rate first', 'Each branch redeems its most recent zombie trove first, then its troves from the lowest interest rate up. A higher rate moves a trove back, at a higher cost.')}
+                        ${howFeature('⇄', 'Split across branches', 'Each redemption is split across the three branches in proportion to their debt not covered by their Stability Pool. A branch whose pool covers its debt takes no part.')}
+                        ${howFeature('Σ', 'Debt in front', 'The debt of every trove ahead in the branch\'s queue. System-wide: the BOLD that would have to be redeemed across all branches first, at the branch\'s share now.')}</div>
+                    <div class="how-h">The three colours</div>
+                    <div class="how-box space-y-2.5 text-[12.5px] leading-relaxed" style="color: var(--ink-2)">
+                        ${[['var(--bad)', 'Within a typical week', `the system-wide distance is within the average 7-day redemption volume of the last 180 days (${compact(w.typical)} BOLD).`],
+                           ['var(--warn)', 'Within the busiest week', `only the largest 7-day volume of the last 180 days (${compact(w.busiest)} BOLD) reaches it.`],
+                           ['var(--good)', 'Beyond the busiest week', 'neither reaches it.']].map(([c, l, t]) => `<p class="flex gap-2.5"><span class="w-2 h-2 rounded-full shrink-0 mt-[7px]" style="background:${c}"></span><span><b style="color:${c}">${l}</b> · ${t}</span></p>`).join('')}</div>
+                    <p class="how-p">A picture of today, not a forecast: the queue changes, above all when batch managers change their rates. For the troves redeemed unexpectedly deep in the queue, 89% of the debt that had been in front of them had raised its rate above theirs.</p>
+                    <div class="how-h">What a redemption does to a trove</div>
+                    <p class="how-p">Its debt falls by the value of the collateral taken, at the redemption price, and the fee stays in the trove: the owner's equity is unchanged or slightly higher. The cost is the collateral exposure given up.</p>
+                    <div class="how-h">Tags</div>
+                    <div class="mt-2 space-y-3 text-[12.5px] leading-relaxed" style="color: var(--ink-2)">
+                        <p><span class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded mr-1.5" style="background: rgba(255,255,255,.07); color: var(--ink-2)">zombie</span>Left by redemptions below the 2,000 BOLD minimum. It cannot be operated until its owner brings the debt back to at least 2,000 BOLD or closes it. Redemptions skip it, except the branch's most recent zombie, which the next redemption takes first.</p>
+                        <p>${refillsTag}<span class="ml-1.5">Redeemed for at least 10,000 BOLD in the last 60 days, borrowed back at least 80% of it after its first redemption in that period (borrowing repaid in the same transaction counts 0), and redeemed at least once in the last 30 days.</span></p></div>`,
+                foot: 'Read from Liquity V2\'s contracts at a single block after every data update.' }; }
+        };
+        // the parts of a result, as the desktop's Methodology describes them (what it is · how it is known)
+        const HOW_PARTS = {
+            'Oracle gap': ['The collateral valued at ETH\'s exchange price (Coinbase and Bitstamp, × the wstETH or rETH rate) minus its value at Liquity\'s redemption price: what the oracle\'s lag was worth. On the cost bar as <i>Oracle gap (negative)</i> when the exchange price was below the redemption price.', 'Estimate at the exchange price'],
+            'On-chain vs exchange price': ['The rest of the measured gross profit: what the redeemer got for its trades on-chain compared with the exchange price. Usually on the cost bar as <i>Trading costs vs exchange price</i> (pool fees and price impact); on the edge bar when on-chain prices ran above the exchanges.', 'Estimate; together with the oracle gap measured exactly'],
+            'BOLD discount': ['BOLD bought below $1: BOLD redeemed × (1 − its Curve BOLD/USDC price in the block before). On the cost bar as <i>BOLD premium (above $1)</i> when BOLD traded above $1.', 'Estimate at the pool price'],
+            'Redemption fee': ['The share of the collateral Liquity keeps in the redeemed troves, at least 0.5% and rising with redemption volume.', 'Exact, from Liquity\'s events'],
+            'Builder tips': ['The priority fee and any ETH paid straight to the block builder within the transaction.', 'Exact, from the transaction'],
+            'Gas': ['Gas used × the block\'s base fee, burned by the network.', 'Exact, from the transaction'],
+            'Net profit': ['What the redeemer kept: its own transfers in, minus everything paid out, builder payments and gas. Shown hatched; a <i>Net loss</i> sits on the edge bar.', 'Measured from the transaction']
+        };
+        const howHtml = (topic, back) => { const h = HOW[topic](); return `<div data-howsheet class="flex items-start justify-between gap-3">
+                <div>${back ? `<button type="button" data-sheetback class="tap text-[13px] mb-2" style="color: #8bb8f0">‹ Back to the ${back}</button>` : ''}
+                    <div class="label" style="color: #8bb8f0">${h.kicker}</div>
+                    <div class="text-[20px] font-semibold mt-1.5 leading-snug">${h.title}</div></div>
+                ${closeBtn}</div>
+                <p class="text-[14px] mt-2 leading-relaxed" style="color: var(--ink-2)">${h.intro}</p>
+                ${h.body}
+                <p class="text-[11px] mt-6 pt-4 leading-relaxed" style="color: #6c6b66; border-top: 1px solid rgba(255,255,255,.06)">${h.foot}</p>`; };
+        function openHow(topic) {
+            const body = $('sheetBody'), open = $('sheet').classList.contains('on');
+            const from = !open ? null : body.querySelector('#mgrChart') ? 'manager' : body.querySelector('.tv') ? 'trove' : 'redemption';
+            sheetBack = open ? { html: body.innerHTML, top: body.scrollTop, after: sheetAfter, noBold: body.classList.contains('no-bold') } : null;
+            demoStop(); openSheet(howHtml(topic, from)); $('sheetBody').classList.add('no-bold');   // explanations: the word BOLD, never the mark
+        }
+        document.addEventListener('click', e => { const b = e.target.closest('[data-how]'); if (b) { e.preventDefault(); openHow(b.dataset.how); } });
+        document.querySelectorAll('[data-how][data-label]').forEach(b => b.innerHTML = HOW_ICON + b.dataset.label);
         let lpChatTimers = [], lpChatOn = false, lpChatIdx = 0;
         const LP_REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const lpBubble = m => { const d = document.createElement('div'); d.className = `lp-bubble ${m.who}${m.keys ? ' with-keys' : ''}`; d.innerHTML = `${m.html}<span class="meta">${m.t}</span>`; return d; };
@@ -679,7 +822,7 @@
                     <div class="label mt-5">${periodSeries().title}</div>
                     <div class="relative h-32 mt-2"><canvas id="weeks"></canvas></div>
                     <p id="weeksNote" class="text-[11px] mt-1.5" style="color: var(--muted)"></p></div>
-                <div class="card"><div class="h2">What redeemers made</div>
+                <div class="card"><div class="h2">What redeemers made</div>${howLink('profit', 'Where the profit comes from')}
                     <div class="tiles grid grid-cols-2 gap-3 mt-3">${fig('Net profit', usdC(p.net), 'after gas and builder payments', p.net >= 0 ? 'var(--good)' : 'var(--bad)')}${fig('Gross profit', usdC(p.gross), 'before inclusion costs')}
                         ${fig('Builder payments', usdC(p.tips), builders == null ? '' : `${fmt(builders, 0)}% of gross profit`)}${fig('Gas', usdC(p.gas), 'base fee burned')}</div></div>
                 <div class="card"><div class="h2">Averages</div>
@@ -687,7 +830,7 @@
                         ${fig('Redemption fee', pct(p.fee), 'fees ÷ BOLD redeemed')}${fig('Net margin', pct(p.margin, 3), 'net profit ÷ BOLD cost')}</div></div>
                 <div class="card"><div class="h2">From edge to net</div>
                     <p class="text-[12px] mt-1 mb-3" style="color: var(--muted)">Summed over the ${fmt(p.partsTxs)} redemptions at normal on-chain prices${p.partsTxs < p.pricedTxs ? ` (of ${fmt(p.pricedTxs)})` : ''}: net ${signed(partsNet)}.</p>
-                    ${profitBars(p.parts, partsNet)}</div>
+                    ${profitBars(p.parts, partsNet)}<div class="mt-2">${howLink('breakdown', 'How to read it')}</div></div>
                 <div class="card"><div class="h2">BOLD sourced by pool</div>
                     ${srcSum ? `<div class="flex h-3 rounded-full overflow-hidden gap-[2px] mt-3">${Object.entries(p.src).map(([k, v]) => `<span style="width:${v / srcSum * 100}%; background:${POOLS[k][1]}"></span>`).join('')}</div>
                     <div class="mt-2">${Object.entries(p.src).sort((a, b) => b[1] - a[1]).map(([k, v]) => line(`<span class="inline-flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:${POOLS[k][1]}"></span>${POOLS[k][0]}</span>`, `${pct(v / srcSum * 100, 1)} · ${compact(v)}`)).join('')}</div>` : '<p class="text-[13px] mt-2" style="color: var(--muted)">No sourcing data in this period.</p>'}</div>
@@ -695,7 +838,7 @@
                     <div class="mt-2">${p.flash.map(([v, n]) => `<div class="py-2"><div class="flex justify-between text-[14px]"><span>${esc(v === 'None' ? 'None detected' : v)}</span><span class="mono">${pct(p.metricTxs ? n / p.metricTxs * 100 : 0, 0)}</span></div>
                         <div class="bar mt-1.5"><span style="width:${n / flashTotal * 100}%; background: var(--series-1)"></span></div></div>`).join('')}</div></div>
                 <div class="card"><div class="h2">Top redeemers</div><p class="text-[12px] mt-1" style="color: var(--muted)">By net profit in the period</p>
-                    <div class="mt-1">${p.top.map((t, i) => `<a href="https://etherscan.io/address/${t.addr}" target="_blank" rel="noopener" class="tap flex items-center gap-3 py-3 border-b border-white/5 last:border-0 rounded-xl">
+                    <div class="mt-1">${p.top.map((t, i) => `<a href="https://etherscan.io/address/${t.addr}" target="_blank" rel="noopener" class="tap flex items-center gap-3 py-3 border-b border-white/5 last:border-0">
                         <span class="w-6 h-6 rounded-md grid place-items-center text-[12px] font-semibold mono shrink-0" style="background: rgba(255,255,255,.06); color: var(--ink-2)">${i + 1}</span>
                         <div class="flex-1 min-w-0"><div class="text-[14px] mono">${short(t.addr)}</div><div class="text-[12px] mono" style="color: var(--muted)">${fmt(t.txs)} ${t.txs === 1 ? 'tx' : 'txs'} · ${compact(t.bold)} BOLD</div></div>
                         <div class="text-[14px] mono" style="color: ${t.net >= 0 ? 'var(--good)' : 'var(--bad)'}">${signed(t.net)}</div></a>`).join('') || '<p class="text-[13px] py-2" style="color: var(--muted)">No redemptions.</p>'}</div></div>`;
@@ -918,9 +1061,9 @@
         }
 
         // Sheets: a redemption or a batch manager, sliding up; drag the handle down or tap outside to close
-        let sheetChart = null;
+        let sheetChart = null, sheetAfter = null;   // sheetAfter: what draws the open panel's chart, again when coming back to it
         function openSheet(html, after) {
-            lpChatStop();
+            lpChatStop(); sheetAfter = after || null;
             $('sheetBody').innerHTML = html; $('sheetBody').scrollTop = 0; $('sheetBody').classList.remove('no-bold');
             $('scrim').classList.add('on'); $('sheet').classList.add('on'); $('sheet').style.transform = ''; document.body.style.overflow = 'hidden';
             if (after) requestAnimationFrame(after);
@@ -937,6 +1080,57 @@
                 if (dragging) { dy = Math.max(0, e.touches[0].clientY - y0); s.style.transform = `translateY(${dy}px)`; e.preventDefault(); }
             }, { passive: false });
             s.addEventListener('touchend', () => { if (dragging) { s.style.transition = ''; if (dy > 90) closeSheet(); else s.style.transform = ''; } y0 = null; dy = 0; dragging = false; }); })();
+        // Troves saved on this phone: a bookmark in the trove panel, the list on the Troves tab and links under "Find a trove". Kept in this
+        // browser only (localStorage, no account); a failing storage just keeps nothing
+        const SAVED_KEY = 'boldbot-saved-troves';
+        const savedKeys = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch { return []; } };
+        const setSaved = list => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); return true; } catch { return false; } };   // false: this browser keeps nothing
+        const isSaved = key => savedKeys().includes(key);
+        const BM_ICON = on => `<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1Z"/></svg>`;
+        const saveBtn = key => `<button type="button" data-save="${key}" class="tap bm-btn ${isSaved(key) ? 'on' : ''} w-9 h-9 rounded-full grid place-items-center shrink-0" style="background: rgba(255,255,255,.07); color: var(--ink-2)" aria-pressed="${isSaved(key)}" aria-label="${isSaved(key) ? 'Remove from saved troves' : 'Save this trove'}">${BM_ICON(isSaved(key))}</button>`;
+        function bmToast(text) { document.querySelector('.bm-toast')?.remove(); const t = document.createElement('div'); t.className = 'bm-toast'; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
+        document.addEventListener('click', e => {
+            const b = e.target.closest('[data-save]'); if (!b) return;
+            e.stopPropagation();
+            const key = b.dataset.save, list = savedKeys(), on = !list.includes(key);
+            if (!setSaved(on ? [key, ...list] : list.filter(k => k !== key))) { bmToast('This browser does not allow saving (private mode?)'); return; }
+            b.outerHTML = saveBtn(key); document.querySelector(`[data-save="${key}"]`)?.classList.add('pop');
+            bmToast(on ? 'Saved on this phone' : 'Removed from saved troves'); renderSaved();
+        }, true);
+        // The saved troves: one panel, the same on the Troves tab and under "Find a trove" on the overview. In each tab it fades up when that
+        // tab is in view (no panel over it) and the list has grown since it was last seen there (not on a plain reload)
+        const SAVED_ICON = '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="currentColor" aria-hidden="true" style="color: #8bb8f0"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1Z"/></svg>';
+        let savedSeen = null;
+        async function renderSaved() {
+            const keys = savedKeys();
+            $('savedCard').hidden = !keys.length; $('homeSaved').hidden = !keys.length;
+            if (!keys.length) { savedSeen = { home: 0, trove: 0 }; return; }
+            await loadTroves();
+            const found = keys.map(k => { const [br, id] = k.split(':'); return { k, t: TV.troves.find(t => t.branch === +br && t.id === id) }; });
+            // a saved trove no longer in the snapshot (closed since): listed as such, with a button to remove it
+            const ts = found.filter(x => x.t).map(x => x.t), gone = found.filter(x => !x.t).map(x => x.k);
+            const dot = t => t.front == null ? 'var(--muted)' : ({ red: 'var(--bad)', amber: 'var(--warn)', green: 'var(--good)' })[bandOf(t)];
+            const rows = ts.map(t => `<button data-tsheet="${t.branch}:${t.id}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0">
+                ${icon(t.b.name, 'w-7 h-7')}<div class="flex-1 min-w-0"><div class="text-[14px] mono">${short(t.id)}</div>
+                    <div class="text-[12px] flex items-center gap-1.5" style="color: var(--muted)"><span class="w-2 h-2 rounded-full" style="background:${dot(t)}"></span>${t.front == null ? 'zombie · out of the queue' : `${fmt(t.position)}${ordinal(t.position)} of ${fmt(t.b.active)} · ${pct(t.rate)}`}</div></div>
+                <div class="text-right"><div class="text-[14px] mono">${t.front == null ? '–' : compact(t.front)}</div><div class="text-[11px]" style="color: var(--muted)">${t.front == null ? '' : 'in front'}</div></div></button>`).join('')
+                + gone.map(k => { const [br, id] = k.split(':'), name = TV.s.branches[+br]?.name || '';
+                    return `<div class="flex items-center gap-3 py-3 border-b border-white/5 last:border-0">${icon(name, 'w-7 h-7')}<div class="flex-1 min-w-0"><div class="text-[14px] mono">${short(id)}</div>
+                        <div class="text-[12px]" style="color: var(--muted)">closed · no longer in the data</div></div>
+                        <button type="button" data-save="${k}" class="tap text-[12px] px-3 py-1.5 rounded-full" style="background: rgba(255,255,255,.07); color: var(--ink-2)">Remove</button></div>`; }).join('');
+            const panel = grew => `<div class="saved-panel${grew ? ' saved-in' : ''}">
+                <div class="flex items-baseline justify-between"><div class="h2 flex items-center gap-2">${SAVED_ICON}Saved troves</div><span class="text-[12px] mono" style="color: var(--muted)">${fmt(keys.length)} saved</span></div>
+                <p class="text-[12px] mt-1" style="color: var(--muted)">Kept on this phone, in this browser. No account needed. Tap one to open it.</p>
+                <div class="mt-2">${rows}</div></div>`;
+            savedSeen ??= { home: keys.length, trove: keys.length };
+            for (const [tab, el] of [['home', 'homeSaved'], ['trove', 'savedCard']]) {
+                const inView = $(`v-${tab}`).classList.contains('on') && !$('sheet').classList.contains('on'), grew = inView && keys.length > savedSeen[tab];
+                if (inView) savedSeen[tab] = keys.length;
+                $(el).innerHTML = panel(grew);
+            }
+        }
+        // a panel closed: the tab under it may show the saved troves again
+        new MutationObserver(() => { if (!$('sheet').classList.contains('on')) renderSaved(); }).observe($('sheet'), { attributes: true, attributeFilter: ['class'] });
         const closeBtn = '<button onclick="closeSheet()" class="tap w-9 h-9 rounded-full grid place-items-center shrink-0" style="background: rgba(255,255,255,.07)" aria-label="Close"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
 
         // Served by the local Node server: its API; hosted (Vercel): the files published by the scheduled export under /data/
@@ -967,7 +1161,8 @@
             const r = M.latest.find(x => x.tx === tx) || await findRedemption(tx); if (!r) return;
             openSheet(redemptionHtml(r, null)); $('sheetBody').classList.add('no-bold');   // a redemption: the marks are set in its markup (the amount, each branch)
             if (!detailCache.has(tx)) detailCache.set(tx, await fetch(DATA.tx(tx)).then(x => x.ok ? x.json() : { error: x.status }).catch(e => ({ error: e.message })));
-            if ($('sheet').classList.contains('on')) { const top = $('sheetBody').scrollTop; $('sheetBody').innerHTML = redemptionHtml(r, detailCache.get(tx)); $('sheetBody').scrollTop = top; }
+            if (sheetBack && $('sheetBody').querySelector('[data-howsheet]')) sheetBack.html = redemptionHtml(r, detailCache.get(tx));   // an explainer is open over it
+            else if ($('sheet').classList.contains('on')) { const top = $('sheetBody').scrollTop; $('sheetBody').innerHTML = redemptionHtml(r, detailCache.get(tx)); $('sheetBody').scrollTop = top; }
         }
         document.addEventListener('click', e => { const b = e.target.closest('[data-tx]'); if (b) openRedemption(b.dataset.tx); });
         function redemptionHtml(r, d) {
@@ -1000,7 +1195,7 @@
                 <div class="grid grid-cols-2 gap-4 mt-5">
                     <div><div class="label">Net profit</div><div class="text-[24px] font-semibold mono mt-1" style="color:${netTone}">${r.exploit ? '–' : signed(r.net, 2)}</div><div class="text-[11px]" style="color: var(--muted)">${r.exploit ? 'not counted' : r.status === 'measured' ? 'measured' : 'estimate'}</div></div>
                     <div><div class="label">Margin</div><div class="text-[24px] font-semibold mono mt-1">${r.exploit || r.margin == null ? '–' : pct(r.margin)}</div><div class="text-[11px]" style="color: var(--muted)">on the BOLD bought</div></div></div>
-                ${r.exploit || !values ? '' : `<div class="sec"><div class="sec-title">From edge to net</div>${profitBars(values, r.net)}</div>`}
+                ${r.exploit || !values ? '' : `<div class="sec"><div class="flex items-center justify-between mb-2"><div class="sec-title" style="margin: 0">From edge to net</div>${howLink('breakdown', 'How to read it')}</div>${profitBars(values, r.net)}</div>`}
                 <div class="sec"><div class="sec-title">Prices</div>
                     ${line('BOLD price before', r.price == null ? '–' : `$${r.price.toFixed(4)}`)}${line('BOLD discount', pct(r.spread))}${line('Oracle gap', pct(r.gap))}${line('Redemption fee', pct(r.feePct))}
                     <div class="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-[12px]" style="color: var(--muted)">${Object.entries(r.pools).map(([k, v]) => `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${POOLS[k][1]}"></span>${POOLS[k][0]} <span class="mono" style="color: var(--ink-2)">$${v.toFixed(4)}</span></span>`).join('')}</div></div>
@@ -1033,7 +1228,7 @@
                     <span class="flex items-center gap-1.5"><span style="width:14px;border-top:1px dashed var(--muted)"></span>${m.br} average</span>
                     <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:#d95926"></span>Redemption</span></div></div>
                 <div class="sec flex items-center gap-4">${scoreRing(m.score?.total ?? null, 'w-16 h-16', 'text-[20px]')}<div><div class="text-[15px] font-semibold">${m.score ? `Score ${m.score.total} of 100` : 'Not scored'}</div>
-                    <div class="text-[12px]" style="color: var(--muted)">${m.score ? 'last 90 days' : 'under 50K BOLD average debt in the last 90 days'}</div></div></div>
+                    <div class="text-[12px]" style="color: var(--muted)">${m.score ? 'last 90 days' : 'under 50K BOLD average debt in the last 90 days'}</div>${howLink('score', 'How the score works')}</div></div>
                 ${m.score ? `<div class="grid grid-cols-2 gap-x-5 gap-y-3 mt-3">${SCORE_PARTS.map(([k, l, f]) => { const p = m.score.parts[k]; return `<div><div class="flex justify-between text-[12px]"><span style="color: var(--ink-2)">${l}</span><span class="mono" style="color: var(--muted)">${fmt(p.points, 0)}/25</span></div>
                     <div class="bar mt-1" style="height: 4px"><span style="width:${p.points / 25 * 100}%; background: #3987e5"></span></div><div class="mono text-[10px] mt-1" style="color: var(--muted)">${f(p.value)}</div></div>`; }).join('')}</div>` : ''}
                 <div class="sec"><div class="sec-title">Rate now</div>${line('Interest rate', `<b class="text-white">${pct(m.rate)}</b>`)}${line('Management fee, yearly', pct(m.fee))}
@@ -1117,7 +1312,7 @@
             $('queueMore').innerText = `Load more · ${fmt(all.length - q.length)} left`;
             renderConc();
             const dot = t => ({ red: 'var(--bad)', amber: 'var(--warn)', green: 'var(--good)' })[bandOf(t)];
-            $('queueList').innerHTML = q.map(t => `<button data-tsheet="${t.branch}:${t.id}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0 rounded-xl">
+            $('queueList').innerHTML = q.map(t => `<button data-tsheet="${t.branch}:${t.id}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0">
                 <span class="w-6 text-[12px] mono text-right shrink-0" style="color: var(--muted)">${t.position}</span><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${dot(t)}"></span>
                 <div class="flex-1 min-w-0"><div class="text-[14px] mono flex items-center gap-1.5">${short(t.id)}${t.refills ? refillsTag : ''}${t.status === 4 ? ' <span class="text-[10px] uppercase px-1 rounded" style="background: rgba(255,255,255,.06); color: var(--muted)">zombie</span>' : ''}</div>
                     <div class="text-[12px] truncate" style="color: var(--muted)">${pct(t.rate)} · ${esc(t.batchManager ? mgrName(t.batchManager) : 'self-managed')}</div></div>
@@ -1150,7 +1345,7 @@
                     <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: #9ea6ae"></span>Self-managed</span>
                     ${list.length > n ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: rgba(255,255,255,.12)"></span>The other ${fmt(list.length - n)}: ${fmt(100 - P(acc), 1)}%</span>` : ''}</div>`;
             let run = 0;
-            const row = (t, i) => { run += t.debt; return `<button data-tsheet="${t.branch}:${t.id}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0 rounded-xl">
+            const row = (t, i) => { run += t.debt; return `<button data-tsheet="${t.branch}:${t.id}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0">
                 <span class="w-6 text-[12px] mono text-right shrink-0" style="color: var(--muted)">${i + 1}</span>${icon(t.b.name, 'w-5 h-5')}
                 <div class="flex-1 min-w-0"><div class="text-[14px] mono flex items-center gap-1.5">${short(t.id)}${t.status === 4 ? ' <span class="text-[10px] uppercase px-1 rounded" style="background: rgba(255,255,255,.06); color: var(--muted)">zombie</span>' : ''}</div>
                     <div class="text-[12px] truncate" style="color: var(--muted)">${pct(t.rate)} · ${esc(t.batchManager ? mgrName(t.batchManager) : 'self-managed')}</div></div>
@@ -1321,7 +1516,7 @@
                     <div class="flex items-center gap-2.5 min-w-0">${icon(b.name, 'w-8 h-8')}<div class="min-w-0">
                         <div class="text-[17px] font-semibold flex items-center">Trove <span class="mono ml-1.5">${short(t.id)}</span>${opts.demo ? '' : copyBtn(t.id, 'trove ID')}</div>
                         <div class="text-[12px] flex items-center gap-2" style="color: var(--muted)">${b.name} · ${t.status === 4 ? 'zombie trove' : 'open'}${t.refills && !opts.demo ? refillsTag : ''}</div></div></div>
-                    ${opts.sheet ? closeBtn : ''}</div>`;
+                    ${opts.sheet ? `<div class="flex items-center gap-2 shrink-0">${saveBtn(`${t.branch}:${t.id}`)}${closeBtn}</div>` : opts.demo ? '' : saveBtn(`${t.branch}:${t.id}`)}</div>`;
             // the band's card: the place in the queue and the rate; the debt in front on the branch and the system-wide distance; debt, collateral, LTV
             const sys = isFinite(t.system), sharePct = fmt(b.share * 100, 0);
             const bandBox = t.front == null ? '' : `<div class="band rounded-2xl p-4" style="background:${band[2]}; border: 1px solid ${band[1]}">
@@ -1383,9 +1578,9 @@
                     ${t.refills ? `<p class="text-[12px] mt-2" style="color: #f0a07c">Refills: borrowed back most of what was redeemed from it in the last 60 days, and still being redeemed.</p>` : ''}</div>` : '';
             const nextFree = (t.lastRateChange || 0) + 7 * 86400;
             const info = `<button type="button" aria-label="What this shows" aria-expanded="false" onclick="const p = this.closest('[data-q]').querySelector('[data-qinfo]'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', !p.hidden)" class="tap w-6 h-6 -my-1 rounded-full grid place-items-center text-[12px] font-semibold" style="background: rgba(255,255,255,.07); color: var(--ink-2)">i</button>`;
-            const queue = t.front == null ? `<div class="rounded-2xl p-4 text-[13px]" style="background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); color: var(--ink-2)">Not in the redemption queue: zombie troves are skipped by redemptions until their debt is brought back to at least 2,000 BOLD.${t.before ? `<div class="mt-2">Before the redemptions of ${dayOf(t.before.ts, true)}: <span class="mono" style="color: var(--ink-1)">${t.before.debt < 1e5 ? fmt(t.before.debt, 0) : compact(t.before.debt)} BOLD</span> debt and <span class="mono" style="color: var(--ink-1)">${fmt(t.before.coll, 3)} ${b.name}</span> collateral.${t.debt < 1 ? ` The redemptions cancelled all of its debt; the <span class="mono" style="color: var(--ink-1)">${fmt(t.coll, 3)} ${b.name}</span> left stays in the trove until it is closed or its debt is brought back to at least 2,000 BOLD.` : ''}</div>` : ''}</div>`
+            const queue = t.front == null ? `<div class="rounded-2xl p-4 text-[13px]" style="background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); color: var(--ink-2)">Not in the redemption queue: zombie troves are skipped by redemptions until their debt is brought back to at least 2,000 BOLD.${t.before ? `<div class="mt-2">Before the redemptions of ${dayOf(t.before.ts, true)}: <span class="mono" style="color: var(--ink-1)">${t.before.debt < 1e5 ? fmt(t.before.debt, 0) : compact(t.before.debt)} BOLD</span> debt and <span class="mono" style="color: var(--ink-1)">${fmt(t.before.coll, 3)} ${b.name}</span> collateral.${t.debt < 1 ? ` The redemptions cancelled all of its debt; the <span class="mono" style="color: var(--ink-1)">${fmt(t.coll, 3)} ${b.name}</span> left stays in the trove until it is closed or its debt is brought back to at least 2,000 BOLD.` : ''}</div>` : ''}<div class="mt-2">${howLink('queue', 'How the redemption queue works')}</div></div>`
                 : !isFinite(t.system) ? `<div class="sec"><div class="sec-title">The ${b.name} redemption queue</div>
-                    <p class="text-[12px] mt-1.5" style="color: var(--muted)">The ${b.name} branch's Stability Pool covers its debt, so the branch takes no part in redemptions now.</p></div>`
+                    <p class="text-[12px] mt-1.5" style="color: var(--muted)">The ${b.name} branch's Stability Pool covers its debt, so the branch takes no part in redemptions now.</p><div class="mt-1">${howLink('queue', 'How the redemption queue works')}</div></div>`
                 : `<div data-q class="sec"><div class="flex items-center justify-between mb-3"><div class="sec-title" style="margin: 0">The ${b.name} redemption queue</div>${info}</div>
                     <div data-qinfo hidden class="rounded-xl p-3 mb-3 text-[12px] leading-relaxed space-y-1.5" style="background: rgba(255,255,255,.04); color: var(--ink-2)">
                         <p>Every trove of the ${b.name} branch in redemption order, next in line on the left; each block is as wide as its debt. Blue: batches; grey: single troves; dimmer once behind this trove.</p>
@@ -1395,7 +1590,8 @@
                     ${queueBar(t)}
                     <div class="mt-3">
                         ${[['TW', 'A typical week', TV.weeks.typical], ['BW', 'The busiest week', TV.weeks.busiest]].map(([k, l, v]) => { const n = reached(b, v * b.share);
-                            return line(`${l} <span class="mono text-[12px]">${compact(v * b.share)}</span>`, words(`reaches ${n >= b.active ? 'every trove' : `the first ${fmt(n)}`}`)); }).join('')}</div>
+                            return line(`${l} <span class="mono text-[12px]">${compact(v * b.share)}</span>`, words(`reaches ${n >= b.active ? 'every trove' : `the first ${fmt(n)}`}`)); }).join('')}
+                        <div class="mt-2">${howLink('queue', 'How the redemption queue works')}</div></div>
                     ${scenarios}</div>`;
             const share = `https://www.boldbot.io/troves?trove=${encodeURIComponent(b.name)}:${t.id}`;
             return `<div class="tv ${opts.sheet ? '' : 'card '}space-y-4">${head}${bandBox}
@@ -1457,7 +1653,7 @@
             const amt = t => findBy === 'debt' ? `${fmt(val(t), 0)}` : `${fmt(val(t), 3)} <span class="text-[11px]" style="color: var(--muted)">${t.b.name}</span>`;
             const other = t => findBy === 'debt' ? `${fmt(t.coll, 2)} ${t.b.name}` : `${compact(t.debt)} BOLD`;
             out.innerHTML = `<p class="text-[13px]" style="color: var(--muted)">${near.length ? `${near.length > 12 ? `The 12 closest of ${fmt(near.length)} troves` : `${fmt(near.length)} trove${near.length === 1 ? '' : 's'}`} within 10% of ${v.toLocaleString(undefined, { maximumFractionDigits: findBy === 'debt' ? 0 : 3 })}${unit}${findBy === 'coll' ? ' on any branch' : ''}, closest first.` : `No trove within 10% of ${v.toLocaleString(undefined, { maximumFractionDigits: findBy === 'debt' ? 0 : 3 })}${unit}. The closest:`}</p>
-                <div class="mt-1">${shown.map(({ t }) => `<button data-tsheet="${t.branch}:${t.id}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0 rounded-xl">
+                <div class="mt-1">${shown.map(({ t }) => `<button data-tsheet="${t.branch}:${t.id}" class="tap w-full text-left flex items-center gap-3 py-3 border-b border-white/5 last:border-0">
                     ${icon(t.b.name, 'w-7 h-7')}
                     <div class="flex-1 min-w-0"><div class="text-[14px] mono flex items-center gap-1.5">${short(t.id)}${t.status === 4 ? ' <span class="text-[10px] uppercase px-1 rounded" style="background: rgba(255,255,255,.06); color: var(--muted)">zombie</span>' : ''}</div>
                         <div class="text-[12px] truncate" style="color: var(--muted)">${t.before ? `debt now ${compact(t.debt)} · ${fmt(t.coll, 2)} ${t.b.name} left` : `${other(t)} · ${pct(t.rate)}`}</div></div>
@@ -1481,6 +1677,7 @@
                 const q = new URLSearchParams(location.search), h = location.hash; q.set('desktop', '1');
                 location.replace(`/${h === '#redemptions' ? 'redemptions' : h === '#trove' ? 'troves' : ''}?${q}`); return;
             }
+            renderSaved();   // the saved troves (Troves tab, overview)
             renderHome(); findSwitch('home'); renderRedemptions(); renderBranches(); renderTrends(); renderSupply(); placeGlow(); fadeIn($('v-home'));
             const params = new URLSearchParams(location.search), v = location.hash.slice(1), trove = params.get('trove'), tx = (params.get('tx') || '').toLowerCase(), q = params.get('q');
             if (trove) {
