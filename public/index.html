@@ -363,6 +363,23 @@
         .grid.no-rule { border-top: 0 !important; } .grid.no-rule > .card { border-top: 0 !important; }
         /* the BOLD token instead of the word, in the large figures */
         .bold-ico { display: inline-block; width: .8em; height: .8em; margin-left: .24em; vertical-align: -.06em; flex: none; }
+        /* Troves saved in this browser (as on the phone): the bookmark, the "Saved troves" panel and its fade-up, the note at the bottom */
+        .bm-btn { transition: transform .15s, background .2s, color .2s; }
+        .bm-btn:active { transform: scale(.9); }
+        .bm-btn.on { color: #8bb8f0 !important; background: rgba(57,135,229,.18) !important; box-shadow: inset 0 0 0 1px rgba(57,135,229,.45); }
+        .bm-btn.pop svg { animation: bmPop .35s cubic-bezier(.2,.9,.25,1.4); }
+        @keyframes bmPop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+        .saved-panel { padding: 18px 18px 8px; border-radius: 16px; background: linear-gradient(180deg, rgba(57,135,229,.10), rgba(57,135,229,.03)); border: 1px solid rgba(57,135,229,.35); }
+        .saved-in { animation: savedIn .5s cubic-bezier(.2,.9,.25,1) both; }
+        @keyframes savedIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        /* rows in one or more columns, a hairline between rows: each row's top line, the first row's hidden under the list's top edge */
+        /* a trove opened from a link, a saved trove or the home page stops below the sticky site bar, not under it */
+        #tvRows tr[data-tvkey] { scroll-margin-top: 80px; }
+        .saved-list { overflow: hidden; } .saved-list > * { margin-top: -1px; border-top: 1px solid rgba(255,255,255,.05); }
+        .bm-toast { position: fixed; left: 0; right: 0; margin-inline: auto; width: max-content; bottom: 32px; z-index: 80; padding: 9px 16px; border-radius: 999px;
+            font-size: 13px; background: rgba(20,26,36,.95); border: 1px solid rgba(255,255,255,.1); color: var(--ink-1); box-shadow: 0 10px 30px -10px rgba(0,0,0,.8); animation: bmToastIn .35s cubic-bezier(.2,.9,.25,1) both; }
+        @keyframes bmToastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .saved-in, .bm-toast, .bm-btn.pop svg { animation: none; } }
         /* Branches tab: the debt bridge (as on the phone) */
         .bhead { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 30px; }
         .bhead .bk, #spSplit .bk, #spTitle .bk { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
@@ -454,6 +471,7 @@
                     </form>
                     <div id="lpTvPick" class="mt-5" hidden></div>
                     <div id="lpTvResults" class="mt-5 space-y-3" hidden></div>
+                    <div id="lpSaved" class="mt-5" hidden></div>
                     <div id="lpTvExample" class="mt-5 flex-1 flex flex-col" aria-live="off"></div>
                     <a href="/troves" data-nav="troves" class="lp-go inline-flex items-center gap-2 pt-6 text-sm font-semibold" style="color: var(--good)">Watch the queue <span>→</span></a>
                 </div>
@@ -817,6 +835,8 @@
                     <button id="tvZombies" type="button" class="switch" role="switch" aria-checked="false"><span class="switch-track"><span class="switch-knob"></span></span>Zombie troves</button>
                 </div>
                 <div id="tvPortfolio"></div>
+                <!-- the troves saved in this browser (localStorage: no account), the same list as on the phone -->
+                <div id="tvSaved" class="mt-5" hidden></div>
             </section>
             <section class="card no-rule p-5 md:p-6">
                 <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
@@ -4155,6 +4175,7 @@
         function renderTroves() {
             if (!tv) return;
             tvWeekVolumes();
+            renderSaved();
             const s = tv.snap;
             $('tvInfo').innerHTML = infoTip(TV_INFO, 'Trove overview').replace('class="info-tip"', 'class="info-tip below"');
             $('tvAsOf').innerText = `snapshot ${ago(s.ts * 1000)} · block ${fmt(s.block)}`;
@@ -4610,7 +4631,7 @@
                     : '<span class="px-1.5 py-px rounded text-[10px] uppercase tracking-wide" style="background: rgba(255,255,255,.06); color: var(--ink-2)" data-tip="Rate set by the owner">self-managed</span>';
                 return `<tr class="feed-row border-t border-white/5 ${open ? 'is-open' : ''}" data-tvkey="${esc(t.key)}">
                     <td class="px-3 py-2 text-right" style="color: var(--muted)">${t.position == null ? '–' : fmt(t.position)}</td>
-                    <td class="px-3 py-2"><span class="inline-flex items-center gap-2"><button class="row-toggle" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} trove details">›</button>${branchIcon(t.b.name, 'w-4 h-4')}<span title="${esc(t.id)}">${esc(short(t.id))}</span>${flags}</span></td>
+                    <td class="px-3 py-2"><span class="inline-flex items-center gap-2"><button class="row-toggle" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} trove details">›</button>${branchIcon(t.b.name, 'w-4 h-4')}<span title="${esc(t.id)}">${esc(short(t.id))}</span>${savedFlag(t.key)}${flags}</span></td>
                     <td class="px-3 py-2">${t.owner ? `<span title="${esc(t.owner)}">${esc(short(t.owner))}</span>` : '–'}</td>
                     <td class="px-3 py-2 text-right">${fmt(t.debt, 0)}</td>
                     <td class="px-3 py-2 text-right">${usd(t.collUsd, 0)}</td>
@@ -5015,6 +5036,7 @@
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" style="color: var(--ink-2)">
                     <span class="inline-flex items-center gap-2 font-semibold text-white">${branchIcon(b.name, 'w-5 h-5')}Trove ${esc(short(t.id))}${tvCopy(t.id, 'trove ID')}</span>
                     ${shareBtn(`trove=${encodeURIComponent(b.name)}:${t.id}`, 'trove')}
+                    ${savePill(t.key)}
                     ${telegramBtn(t)}
                     <a class="num text-xs inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:brightness-125 transition" style="background: rgba(57,135,229,.14); color: #8bb8f0" target="_blank" rel="noopener" href="https://etherscan.io/nft/${esc(b.troveNFT)}/${BigInt(t.id).toString()}">trove NFT on Etherscan<span aria-hidden="true">↗</span></a>
                     <a class="num text-xs inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:brightness-125 transition" style="background: rgba(57,135,229,.14); color: #8bb8f0" href="/troves?q=${encodeURIComponent(t.owner || t.id)}" data-tvlink="${esc(t.owner || t.id)}">${t.owner ? 'this owner\'s troves' : 'this trove'}</a>
@@ -5077,6 +5099,70 @@
             renderTroveTable();
             document.querySelector(`#tvRows [data-tvkey="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         }
+        // Troves saved in this browser, as on the phone and in the same list (localStorage "boldbot-saved-troves", "branch:id"; no account):
+        // a bookmark on an opened trove, the "Saved troves" panel under the search on the Troves tab and in the home page's trove card.
+        // A failing storage (private mode) keeps nothing, and says so
+        const SAVED_KEY = 'boldbot-saved-troves';
+        const savedKeys = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch { return []; } };
+        const setSaved = list => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); return true; } catch { return false; } };
+        const isSaved = key => savedKeys().includes(key);
+        const BM_ICON = (on, cls = 'w-4 h-4') => `<svg viewBox="0 0 24 24" class="${cls}" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1Z"/></svg>`;
+        const bmLabel = key => isSaved(key) ? 'Remove from saved troves' : 'Save this trove in this browser';
+        // the opened trove's header: a pill like "share"; the home page's trove card: the phone's round button
+        const savePill = key => `<button type="button" data-save="${esc(key)}" data-bm="pill" class="bm-btn ${isSaved(key) ? 'on' : ''} inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-normal hover:brightness-125 align-middle" style="background: rgba(255,255,255,.06); color: var(--ink-2)" aria-pressed="${isSaved(key)}" title="${bmLabel(key)}">${BM_ICON(isSaved(key), 'w-3.5 h-3.5')}${isSaved(key) ? 'Saved' : 'Save'}</button>`;
+        const saveBtn = key => `<button type="button" data-save="${esc(key)}" data-bm="round" class="bm-btn ${isSaved(key) ? 'on' : ''} w-8 h-8 rounded-full grid place-items-center shrink-0 hover:brightness-125" style="background: rgba(255,255,255,.07); color: var(--ink-2)" aria-pressed="${isSaved(key)}" aria-label="${bmLabel(key)}" title="${bmLabel(key)}">${BM_ICON(isSaved(key))}</button>`;
+        const savedFlag = key => `<span data-savedflag="${esc(key)}" ${isSaved(key) ? '' : 'hidden'} style="color: #8bb8f0; line-height: 0" title="Saved in this browser">${BM_ICON(true, 'w-3.5 h-3.5')}</span>`;
+        function bmToast(text) { document.querySelector('.bm-toast')?.remove(); const t = document.createElement('div'); t.className = 'bm-toast'; t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
+        document.addEventListener('click', e => {
+            const b = e.target.closest('[data-save]'); if (!b) return;
+            e.preventDefault(); e.stopPropagation();
+            const key = b.dataset.save, list = savedKeys(), on = !list.includes(key);
+            if (!setSaved(on ? [key, ...list] : list.filter(k => k !== key))) { bmToast('This browser does not allow saving (private mode?)'); return; }
+            document.querySelectorAll(`[data-save="${CSS.escape(key)}"][data-bm]`).forEach(x => { const n = document.createElement('div'); n.innerHTML = (x.dataset.bm === 'pill' ? savePill : saveBtn)(key);
+                const nb = n.firstElementChild; if (x === b) nb.classList.add('pop'); x.replaceWith(nb); });
+            document.querySelectorAll(`[data-savedflag="${CSS.escape(key)}"]`).forEach(f => f.hidden = !on);
+            bmToast(on ? 'Saved in this browser' : 'Removed from saved troves'); renderSaved();
+        }, true);
+        // The panel, the same on the Troves tab and on the home page; it fades up where the list has grown since it was last seen there
+        // (not on a reload). A saved trove that has closed since is listed as such, with a button to remove it
+        const SAVED_ICON = '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="currentColor" aria-hidden="true" style="color: #8bb8f0"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1Z"/></svg>';
+        let savedSeen = null;
+        function renderSaved() {
+            if (!tv) return;
+            const keys = savedKeys();
+            $('tvSaved').hidden = !keys.length; $('lpSaved').hidden = !keys.length;
+            if (!keys.length) { savedSeen = { home: 0, troves: 0 }; return; }
+            const row = (inner, k, home) => { const t = tv.troves.find(x => x.key === k);
+                return home ? `<a href="/troves?trove=${encodeURIComponent(t.b.name)}:${t.id}" data-lpopen="${esc(k)}" class="flex items-center gap-3 py-3 px-1 -mx-1 rounded-lg hover:bg-white/[.03] transition">${inner}</a>`
+                    : `<button type="button" data-tvsaved="${esc(k)}" class="w-full text-left flex items-center gap-3 py-3 px-1 -mx-1 rounded-lg hover:bg-white/[.03] transition">${inner}</button>`; };
+            const live = keys.filter(k => tv.troves.some(t => t.key === k)), gone = keys.filter(k => !live.includes(k));
+            const inner = k => { const t = tv.troves.find(x => x.key === k), band = t.front == null ? null : lpBandOf(t), dot = band ? LP_BANDS[band][1] : 'var(--muted)';
+                return `${branchIcon(t.b.name, 'w-7 h-7 shrink-0')}<div class="flex-1 min-w-0"><div class="text-sm mono">${short(t.id)}</div>
+                    <div class="text-xs mt-0.5 flex items-center gap-1.5" style="color: var(--muted)"><span class="w-2 h-2 rounded-full shrink-0" style="background:${dot}"></span>${t.front == null ? 'zombie · out of the queue' : `${fmt(t.position)}${lpOrdinal(t.position)} of ${fmt(t.b.queue.length)} · ${fmt(t.rate, 2)}%`}</div></div>
+                    <div class="text-right shrink-0"><div class="text-sm mono">${t.front == null ? '–' : compact(t.front)}</div><div class="text-[11px]" style="color: var(--muted)">${t.front == null ? '' : 'in front'}</div></div>`; };
+            const closed = k => { const [br, id] = k.split(':'), name = tv.snap.branches[+br]?.name || '';
+                return `<div class="flex items-center gap-3 py-3">${name ? branchIcon(name, 'w-7 h-7 shrink-0') : ''}<div class="flex-1 min-w-0"><div class="text-sm mono">${short(id)}</div>
+                    <div class="text-xs mt-0.5" style="color: var(--muted)">closed · no longer in the data</div></div>
+                    <button type="button" data-save="${esc(k)}" class="text-xs px-3 py-1.5 rounded-full hover:brightness-125" style="background: rgba(255,255,255,.07); color: var(--ink-2)">Remove</button></div>`; };
+            const panel = (grew, home) => `<div class="saved-panel${grew ? ' saved-in' : ''}">
+                <div class="flex items-baseline justify-between gap-3"><div class="text-base font-semibold text-white flex items-center gap-2">${SAVED_ICON}Saved troves</div><span class="text-xs mono" style="color: var(--muted)">${fmt(keys.length)} saved</span></div>
+                <p class="text-xs mt-1" style="color: var(--muted)">Kept in this browser. No account needed. Click one to open it.</p>
+                <div class="saved-list grid ${home ? '' : 'md:grid-cols-2 xl:grid-cols-3 gap-x-8'} mt-2">${live.map(k => row(inner(k), k, home)).join('')}${gone.map(closed).join('')}</div></div>`;
+            savedSeen ??= { home: keys.length, troves: keys.length };
+            for (const [view, el] of [['home', 'lpSaved'], ['troves', 'tvSaved']]) {
+                const grew = currentView === view && keys.length > savedSeen[view];
+                if (currentView === view) savedSeen[view] = keys.length;
+                $(el).innerHTML = panel(grew, view === 'home');
+            }
+        }
+        // a saved trove on the Troves tab: opened in the list (zombie troves shown first if it is one)
+        document.addEventListener('click', e => {
+            const b = e.target.closest('[data-tvsaved]'); if (!b) return;
+            const t = tv?.troves.find(x => x.key === b.dataset.tvsaved); if (!t) return;
+            if (t.status === 4 && !tvShowZombies) $('tvZombies').click();
+            tvGoto(t.key);
+        });
+
         // A block of several troves (a batch, or small troves grouped) opens a list to choose from
         const tvPicker = Object.assign(document.createElement('div'), { id: 'tvPicker', className: 'hidden fixed rounded-lg text-xs py-1 overflow-y-auto scroll' });
         tvPicker.setAttribute('role', 'menu');
@@ -5321,7 +5407,7 @@
             return `<div class="lp-tcard rounded-2xl p-5" data-key="${esc(t.key)}" style="background: ${B[2]}; border: 1px solid ${B[1]}">
                 <div class="flex items-center justify-between gap-3 mb-4">
                     <span class="inline-flex items-center gap-2 min-w-0 text-sm">${branchIcon(t.b.name, 'w-5 h-5')}<span class="mono">${example ? '<span style="color: var(--muted)">Example · </span>' : ''}Trove ${short(t.id)}</span></span>
-                    ${lpTgLink(t)}
+                    <span class="inline-flex items-center gap-3 shrink-0">${lpTgLink(t)}${example ? '' : saveBtn(t.key)}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-6">
                     <div>${L('Place in the queue')}<div class="flex items-baseline gap-2 mt-1.5"><span class="text-[38px] font-semibold mono leading-none">${fmt(t.position)}<span class="font-sans text-[18px] ml-0.5">${lpOrdinal(t.position)}</span></span>
@@ -5348,7 +5434,7 @@
             const z = SUP?.zombies?.[`${t.branch}:${t.id}`], L = l => `<div class="kicker" style="color: var(--ink-2)">${l}</div>`;
             const fig = (l, v, x) => `<div>${L(l)}<div class="text-[18px] font-semibold mono mt-1">${v}</div><div class="text-[12px] mt-1" style="color: var(--ink-2)">${x}</div></div>`;
             return `<div class="lp-tcard rounded-2xl p-5" style="background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.16)">
-                <div class="flex items-center justify-between gap-3 mb-4"><span class="inline-flex items-center gap-2 min-w-0 text-sm">${branchIcon(t.b.name, 'w-5 h-5')}<span class="mono">Trove ${short(t.id)}</span></span>${lpTgLink(t)}</div>
+                <div class="flex items-center justify-between gap-3 mb-4"><span class="inline-flex items-center gap-2 min-w-0 text-sm">${branchIcon(t.b.name, 'w-5 h-5')}<span class="mono">Trove ${short(t.id)}</span></span><span class="inline-flex items-center gap-3 shrink-0">${lpTgLink(t)}${saveBtn(t.key)}</span></div>
                 <div class="text-[13px] font-semibold flex items-center gap-1.5" style="color: var(--ink-2)"><span class="w-2 h-2 rounded-full" style="background: var(--muted)"></span>Zombie trove · out of the redemption queue</div>
                 <p class="text-[12px] mt-2 leading-relaxed" style="color: var(--muted)">Redemptions left its debt under the 2,000 BOLD minimum. They skip it until the owner adds debt or closes it.</p>
                 <div class="flex justify-between gap-4 mt-4 pt-4" style="border-top: 1px solid rgba(255,255,255,.1)">
@@ -5433,6 +5519,7 @@
             if (!tv) return;
             if (!SUP) fetch(API.mobile, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j && !SUP) SUP = j; }).catch(() => {});
             tvWeekVolumes();
+            renderSaved();   // after the week volumes: the colours of the saved troves' dots
             if (!lpExamples.length || !lpExamples.every(t => tv.troves.includes(t))) { lpExamples = []; lpPickExamples(); lpExIdx = -1; }
             if (!lpExamples.length) return;
             if (!$('lpTvExample').innerHTML) { $('lpTvExample').innerHTML = lpCardHtml(lpExamples[0], true); lpFill($('lpTvExample').firstElementChild, lpExamples[0]); }
