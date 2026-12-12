@@ -87,4 +87,4 @@ async function fillExchangePrices() {
         failedRequests: Object.fromEntries(bySource.map(b => [b.s.name, b.failed])) };
 }
 
-module.exports = { fillExchangePrices, priceAt, minuteOf };
+module.exports = { fillExchangePrices, priceAt, minuteOf, candlesFor, SOURCES };

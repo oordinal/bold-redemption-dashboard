@@ -134,7 +134,40 @@ CREATE TABLE IF NOT EXISTS liquidations (
     debt_redistributed REAL NOT NULL,-- BOLD debt moved to the branch's other troves
     coll_sent_sp REAL NOT NULL,      -- collateral sent to the Stability Pool
     coll_redistributed REAL NOT NULL,
+    -- read from the transaction afterwards (stabilitypool.js; NULL until then): Liquity's price in the event, the pool's BOLD at the
+    -- moment of the liquidation (deposits made earlier in the same transaction included), deposits made just before the liquidation
+    -- and withdrawn right after in the same transaction ("just-in-time": how many, the BOLD of theirs it used, the collateral they
+    -- received), and ETH's exchange price at that minute (Coinbase and Bitstamp, as for the redemptions)
+    price REAL,
+    pool_at REAL,
+    jit_count INTEGER,
+    jit_bold REAL,
+    jit_coll REAL,
+    jit_detail TEXT,                 -- JSON: [[depositor, BOLD in, BOLD out, BOLD used, collateral received], ...]
+    cex_eth_usd REAL,
     PRIMARY KEY (tx_hash, log_index)
+);
+
+-- Stability Pool deposits (stabilitypool.js): every DepositUpdated event of the three pools, the deposit after each operation
+-- (deposit, top-up, withdrawal, claim) and the collateral left in the pool for the depositor (stashed)
+CREATE TABLE IF NOT EXISTS sp_deposit_updates (
+    tx_hash TEXT NOT NULL,
+    log_index INTEGER NOT NULL,
+    block INTEGER NOT NULL,
+    timestamp INTEGER NOT NULL,      -- ms since epoch
+    branch TEXT NOT NULL,
+    depositor TEXT NOT NULL,
+    new_deposit REAL NOT NULL,       -- BOLD
+    stashed_coll REAL NOT NULL,
+    PRIMARY KEY (tx_hash, log_index)
+);
+CREATE INDEX IF NOT EXISTS idx_sp_updates_depositor ON sp_deposit_updates(branch, depositor);
+
+-- The latest state of every Stability Pool depositor, read from the pools at the trove snapshot's block (one JSON document)
+CREATE TABLE IF NOT EXISTS sp_snapshot (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    block INTEGER NOT NULL,
+    data TEXT NOT NULL
 );
 
 -- BOLD bought from the four BOLD/USDC pools (poolvolume.js), from their events: every swap that bought BOLD (kind 'swap'; swaps

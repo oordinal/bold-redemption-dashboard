@@ -25,4 +25,10 @@ for (const [name, type] of [['flash_venue', 'TEXT'], ['bold_src_curve', 'REAL'],
     if (!have.has(name)) db.exec(`ALTER TABLE redemptions ADD COLUMN ${name} ${type}`);
 }
 
+// The liquidations' details read from each transaction (stabilitypool.js), added after the table's first release
+const haveLiq = new Set(db.prepare('PRAGMA table_info(liquidations)').all().map(c => c.name));
+for (const [name, type] of [['price', 'REAL'], ['pool_at', 'REAL'], ['jit_count', 'INTEGER'], ['jit_bold', 'REAL'], ['jit_coll', 'REAL'], ['jit_detail', 'TEXT'], ['cex_eth_usd', 'REAL']]) {
+    if (!haveLiq.has(name)) db.exec(`ALTER TABLE liquidations ADD COLUMN ${name} ${type}`);
+}
+
 module.exports = db;

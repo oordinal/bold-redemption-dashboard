@@ -115,24 +115,40 @@ function statusBlock(m, i, key, extra = {}) {
         .filter(Boolean).join('\n');
 }
 
+// ---------------------------------------------------------------- Stability Pool deposits (depositors.json, as the phone page reads it)
+// A followed depositor is the key "d:<address>": its deposits in every pool
+const depositUrl = addr => `${SITE}/m?deposit=${addr}#branches`;
+const depositLink = addr => `<a href="${depositUrl(addr)}">Open this deposit on boldbot.io →</a> 🤖👀`;
+const isDeposit = key => key.startsWith('d:');
+// One depositor's block: each pool's deposit, the collateral and the BOLD yield waiting to be claimed. extra.period: the summary's line
+function depositBlock(deps, i, key, extra = {}) {
+    const addr = key.slice(2), d = deps?.list.find(x => x.a === addr);
+    if (!d) return `<b>${i}. Deposits of ${short(addr)}</b>\nNo deposit in the Stability Pools any more.`;
+    const lines = d.pools.map(p => `${esc(p.b)} pool: deposit <b>${whole(p.now)} BOLD</b> · to claim ${amount(p.coll)} ${esc(p.b)} and ${whole(p.yield)} BOLD of yield`);
+    return [`<b>${i}. Deposits of ${short(addr)}</b>`, ...lines, extra.period, depositLink(addr)].filter(Boolean).join('\n');
+}
+// the reminder line when deposits are among the blocks
+const FOOTER_ANY = '\n\n<i>ℹ️ Alerts arrive up to about 30 minutes after a change occurs on chain and are for information purposes only. Before acting on a trove or a deposit, check its current state in the front end of your choice.</i>';
+
 // Joins blocks into messages under Telegram's limit (4,096 characters), each with the footer; the tail goes on the last one
-function pack(head, blocks, tail, limit = 3800) {
+function pack(head, blocks, tail, limit = 3800, footer = FOOTER) {
     const out = []; let cur = head;
     for (const blk of blocks) {
-        if (cur.length + blk.length + 2 + FOOTER.length > limit && cur !== head) { out.push(cur + FOOTER); cur = head.split('\n')[0] + ' (continued)'; }
+        if (cur.length + blk.length + 2 + footer.length > limit && cur !== head) { out.push(cur + footer); cur = head.split('\n')[0] + ' (continued)'; }
         cur += `\n\n${blk}`;
     }
-    out.push(cur + (tail ? `\n\n${tail}` : '') + FOOTER);
+    out.push(cur + (tail ? `\n\n${tail}` : '') + footer);
     return out;
 }
 const weeksLine = m => m.weeks ? `a typical week ${compact(m.weeks.typical)}, the busiest of the last 180 days ${compact(m.weeks.busiest)}` : '';
 const SAFE_HINT = '/safe shows the lowest rate to stay in the green.';
 
-// /status: the troves in keys (in that order)
-function statusMessages(snap, keys) {
-    const m = model(snap);
-    const tail = [m.weeks ? `Redemptions: ${weeksLine(m)}${snap.boldUsd != null ? ` · BOLD $${snap.boldUsd.toFixed(4)}` : ''}` : null, SAFE_HINT].filter(Boolean).join('\n');
-    return pack(`📋 <b>${keys.length === 1 ? 'Your trove' : 'Your troves'}</b> · ${stamp(snap.ts * 1000)}`, keys.map((k, i) => statusBlock(m, i + 1, k)), tail);
+// /status: the troves and deposits in keys (in that order); deps: depositors.json, when deposits are among them
+function statusMessages(snap, keys, deps) {
+    const m = model(snap), troves = keys.filter(k => !isDeposit(k)), deposits = keys.filter(isDeposit);
+    const tail = troves.length ? [m.weeks ? `Redemptions: ${weeksLine(m)}${snap.boldUsd != null ? ` · BOLD $${snap.boldUsd.toFixed(4)}` : ''}` : null, SAFE_HINT].filter(Boolean).join('\n') : null;
+    const what = !deposits.length ? (troves.length === 1 ? 'Your trove' : 'Your troves') : !troves.length ? (deposits.length === 1 ? 'Your deposit' : 'Your deposits') : 'Your troves and deposits';
+    return pack(`📋 <b>${what}</b> · ${stamp(snap.ts * 1000)}`, keys.map((k, i) => isDeposit(k) ? depositBlock(deps, i + 1, k) : statusBlock(m, i + 1, k)), tail, 3800, deposits.length ? FOOTER_ANY : FOOTER);
 }
 
 // /safe: the lowest green rate on every branch, then the followed troves
@@ -173,11 +189,15 @@ function safeMessages(snap, keys) {
 // A summary: freq 'daily' | 'weekly' | 'monthly'; from/to: the period (ms); perTrove: key -> { was, hits, mgrChanged };
 // redeemed: BOLD redeemed in the whole system in the period
 const PERIOD = { daily: 'Last 24 hours', weekly: 'This week', monthly: 'This month' };
-function digestMessages(snap, weeks, freq, from, to, keys, perTrove, redeemed) {
+function digestMessages(snap, weeks, freq, from, to, keys, perTrove, redeemed, deps = null, perDeposit = {}) {
     const m = model(snap, weeks), label = PERIOD[freq];
     const title = freq === 'daily' ? `📬 <b>Daily summary</b> · ${day(to)}` : freq === 'weekly' ? `📬 <b>Weekly summary</b> · ${dayShort(from)} – ${day(to)}`
         : `📬 <b>Monthly summary</b> · ${monthOf(from)}`;
     const blocks = keys.map((key, i) => {
+        if (isDeposit(key)) {
+            const liq = perDeposit[key] || [];
+            return depositBlock(deps, i + 1, key, { period: `${label}: ${liq.length ? liq.map(x => `${plural(x.n, 'liquidation')} in the ${esc(x.branch)} pool (${compact(x.debt)} BOLD absorbed)`).join('; ') : 'no liquidation in its pools'}` });
+        }
         const t = m.troves.get(key), p = perTrove[key] || {}, h = p.hits || { txs: 0 };
         let period = null;
         if (t && t.status === 1) {
@@ -188,14 +208,15 @@ function digestMessages(snap, weeks, freq, from, to, keys, perTrove, redeemed) {
         return statusBlock(m, i + 1, key, { was: p.was, period });
     });
     const tail = [`Redemptions ${label === 'Last 24 hours' ? 'in the last 24 hours' : label.toLowerCase()}: ${compact(redeemed)} BOLD${m.weeks ? ` (${weeksLine(m)})` : ''}`, SAFE_HINT].join('\n');
-    return pack(title, blocks, tail);
+    return pack(title, blocks, tail, 3800, keys.some(isDeposit) ? FOOTER_ANY : FOOTER);
 }
 
 // The state kept at each summary, to show what changed by the next one
 function digestState(snap, weeks, keys) {
     const m = model(snap, weeks), out = {};
-    for (const key of keys) { const t = m.troves.get(key); if (t && t.status === 1) out[key] = { band: band(m, t), front: t.front }; }
+    for (const key of keys.filter(k => !isDeposit(k))) { const t = m.troves.get(key); if (t && t.status === 1) out[key] = { band: band(m, t), front: t.front }; }
     return out;
 }
 
-module.exports = { model, band, lowestGreen, branchSafe, statusBlock, statusMessages, safeMessages, digestMessages, digestState, pack, FOOTER, linkLine, stamp, day };
+module.exports = { model, band, lowestGreen, branchSafe, statusBlock, statusMessages, safeMessages, digestMessages, digestState, pack, FOOTER, FOOTER_ANY, linkLine, stamp, day,
+    depositBlock, depositUrl, depositLink, isDeposit };

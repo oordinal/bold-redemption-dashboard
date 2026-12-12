@@ -11,8 +11,9 @@ const { snapshotTroves } = require('./troves');
 const { syncTroveOps, syncLiquidations, troveOpsExport } = require('./troveops');
 const { syncPoolVolume, poolVolumeExport } = require('./poolvolume');
 const { syncBatchManagers, batchManagersExport } = require('./batchmanagers');
-const { runAlerts, runDigests, weekVolumes } = require('./alerts');
+const { runAlerts, runDigests, runDepositAlerts, weekVolumes } = require('./alerts');
 const { mobileData } = require('./mobile');
+const { syncStabilityPools, spExport } = require('./stabilitypool');
 
 const outDir = path.resolve(process.argv[2] || 'out');
 
@@ -38,6 +39,14 @@ async function main() {
     } catch (e) {
         console.warn(`Liquidations not updated: ${e.message}`);
     }
+    // The Stability Pools: deposit history (Etherscan), each liquidation's pool size, price and just-in-time deposits (its transaction),
+    // and every depositor now (contract reads), for the phone page's Stability Pools section and the depositors' alerts; a failure keeps what is stored
+    try {
+        const r = await syncStabilityPools();
+        console.log(`Stability pools: ${JSON.stringify(r)}`);
+    } catch (e) {
+        console.warn(`Stability pools not updated: ${e.shortMessage || e.message}`);
+    }
     // BOLD bought from the four pools (Etherscan), for the pool volume cards: a failure keeps the events already stored
     try {
         const r = await syncPoolVolume();
@@ -58,6 +67,13 @@ async function main() {
         console.log(`Telegram alerts: ${JSON.stringify(r)}`);
     } catch (e) {
         console.warn(`Telegram alerts not sent: ${e.message}`);
+    }
+    // Telegram alerts for the followed Stability Pool depositors (liquidations that used their deposits); the same conditions
+    try {
+        const r = await runDepositAlerts();
+        console.log(`Telegram deposit alerts: ${JSON.stringify(r)}`);
+    } catch (e) {
+        console.warn(`Telegram deposit alerts not sent: ${e.message}`);
     }
     // Telegram summaries (/digest), due at 08:00 UTC; the same conditions as the alerts
     try {
@@ -93,8 +109,16 @@ async function main() {
     write('status.json', { running: false, lastSyncedBlock, generatedAt: finishedAt, lastError: null });
     // The phone page's summary (public/m.html), from the files above; a failure never stops the export (this update then publishes
     // no mobile.json, and the phone page sends its visitors to the desktop page until the next one)
+    // The Stability Pools: the liquidations go into mobile.json, the depositors into their own file (loaded by the phone page on a search)
+    let sp = null;
     try {
-        const mobile = mobileData({ reds, troves, bm: managers, status: { lastSyncedBlock, generatedAt: finishedAt }, hits: queries.troveRedemptions(), flows: queries.debtFlows, debtAt: queries.debtAt });
+        sp = spExport();
+        if (sp.depositors) write('depositors.json', sp.depositors);
+    } catch (e) {
+        console.warn(`Stability Pool data not written: ${e.message}`);
+    }
+    try {
+        const mobile = mobileData({ reds, troves, bm: managers, status: { lastSyncedBlock, generatedAt: finishedAt }, hits: queries.troveRedemptions(), flows: queries.debtFlows, debtAt: queries.debtAt, sp });
         if (mobile) write('mobile.json', mobile);
     } catch (e) {
         console.warn(`Phone page data not written: ${e.message}`);

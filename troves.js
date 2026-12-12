@@ -206,7 +206,7 @@ function latestTroveSnapshot() {
     return row ? JSON.parse(row.data) : null;
 }
 
-module.exports = { snapshotTroves, latestTroveSnapshot };
+module.exports = { snapshotTroves, latestTroveSnapshot, makeProvider, multicall, withRetry };
 
 if (require.main === module) {
     snapshotTroves()

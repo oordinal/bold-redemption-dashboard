@@ -91,12 +91,13 @@ async function syncTroveOps() {
 // Pool absorbed and how much was redistributed (the phone page's debt bridge counts only the first as a reduction). One request
 // per branch per sync; the first run reads the history since the V2 launch. A failure keeps the events already stored
 const insertLiq = db.prepare(`INSERT OR IGNORE INTO liquidations (tx_hash, log_index, block, timestamp, branch, debt_offset_sp, debt_redistributed,
-    coll_sent_sp, coll_redistributed) VALUES (@tx_hash, @log_index, @block, @timestamp, @branch, @debt_offset_sp, @debt_redistributed, @coll_sent_sp, @coll_redistributed)`);
+    coll_sent_sp, coll_redistributed, price) VALUES (@tx_hash, @log_index, @block, @timestamp, @branch, @debt_offset_sp, @debt_redistributed, @coll_sent_sp,
+    @coll_redistributed, @price)`);
 const saveLiqPage = db.transaction((rows, key, block) => { const n = rows.reduce((a, r) => a + insertLiq.run(r).changes, 0); setState.run(key, String(block)); return n; });
 function decodeLiq(log, branch) {
     const v = ethers.AbiCoder.defaultAbiCoder().decode(Array(10).fill('uint256'), log.data).map(num);
     return { tx_hash: log.transactionHash.toLowerCase(), log_index: parseInt(log.logIndex, 16), block: parseInt(log.blockNumber, 16),
-        timestamp: parseInt(log.timeStamp, 16) * 1000, branch, debt_offset_sp: v[0], debt_redistributed: v[1], coll_sent_sp: v[4], coll_redistributed: v[5] };
+        timestamp: parseInt(log.timeStamp, 16) * 1000, branch, debt_offset_sp: v[0], debt_redistributed: v[1], coll_sent_sp: v[4], coll_redistributed: v[5], price: v[9] };
 }
 async function syncLiquidations() {
     if (!process.env.ETHERSCAN_API_KEY) return { skipped: 'ETHERSCAN_API_KEY is not set' };
@@ -188,7 +189,7 @@ function troveOpsExport() {
     return { ts: snapshot.ts, troves };
 }
 
-module.exports = { syncTroveOps, syncLiquidations, troveOpsExport };
+module.exports = { syncTroveOps, syncLiquidations, troveOpsExport, getLogs, START_BLOCK, PAGE, FULL };
 
 if (require.main === module) {
     syncTroveOps()

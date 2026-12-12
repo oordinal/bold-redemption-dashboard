@@ -11,6 +11,7 @@ const { syncPoolVolume, poolVolumeExport } = require('./poolvolume');
 const { syncBatchManagers, batchManagersExport } = require('./batchmanagers');
 const { weekVolumes } = require('./alerts');
 const { mobileData } = require('./mobile');
+const { spExport, syncStabilityPools } = require('./stabilitypool');
 
 const SYNC_INTERVAL_MINUTES = Number(process.env.SYNC_INTERVAL_MINUTES || 5);
 
@@ -106,9 +107,20 @@ app.get('/api/mobile', (req, res) => {
         const troves = queries.troves();
         if (troves) { const w = weekVolumes(troves.ts * 1000); troves.weeks = { typical: w.weekVol, busiest: w.maxWeek }; }
         const { lastSyncedBlock, finishedAt } = getStatus();
-        const data = mobileData({ reds: queries.redemptions(50000), troves, bm: batchManagersExport(), status: { lastSyncedBlock, generatedAt: finishedAt }, hits: queries.troveRedemptions(), flows: queries.debtFlows, debtAt: queries.debtAt });
+        const data = mobileData({ reds: queries.redemptions(50000), troves, bm: batchManagersExport(), status: { lastSyncedBlock, generatedAt: finishedAt }, hits: queries.troveRedemptions(), flows: queries.debtFlows, debtAt: queries.debtAt, sp: spExport() });
         if (!data) return res.status(404).json({ error: 'trove snapshot or batch managers not ready yet' });
         res.json(data);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// The Stability Pools' depositors (the phone page loads them on a search or for its saved deposits)
+app.get('/api/depositors', (req, res) => {
+    try {
+        const { depositors } = spExport();
+        if (!depositors) return res.status(404).json({ error: 'no depositor snapshot yet' });
+        res.json(depositors);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -151,6 +163,9 @@ function startSync() {
         // Liquidations (how much the Stability Pool absorbed): a failure keeps the events already stored
         .then(() => syncLiquidations())
         .catch(e => console.warn(`Liquidations not updated: ${e.message}`))
+        // Stability Pools: deposits, each liquidation's details, the depositors now; a failure keeps what is stored
+        .then(() => syncStabilityPools())
+        .catch(e => console.warn(`Stability pools not updated: ${e.shortMessage || e.message}`))
         // Pool volume: a failure keeps the events already stored
         .then(() => syncPoolVolume())
         .catch(e => console.warn(`Pool volume not updated: ${e.message}`))

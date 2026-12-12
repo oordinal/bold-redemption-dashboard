@@ -10,6 +10,10 @@
 // subs:<chat> = set of trove keys; state:<key> = JSON of the last reported state.
 // Summaries (runDigests): digests = chats that chose one (/digest); digest:<chat> = { freq, since }; dstate:<chat> = the
 // state of each followed trove at the last summary, to show what changed by the next one.
+// Stability Pool depositors (runDepositAlerts): spwatched = set of depositor keys "d:<address>"; watchers:<key> and subs:<chat> as for
+// troves; state:<key> = each pool's deposit at the last report. After every liquidation that used a followed deposit, one message per
+// pool and run: the liquidations, the BOLD used, the collateral received and its value at the time (the deposit replayed through each
+// liquidation, as Liquity computes it); a warning once liquidations have used 80% of the deposit; a note when it is withdrawn or topped up.
 const path = require('path');
 
 require('dotenv').config({ path: path.join(__dirname, '.env') });
@@ -216,7 +220,7 @@ async function unsubscribe(key, chats) {
 async function dropChat(chat) {
     for (const key of await kv('SMEMBERS', `subs:${chat}`)) {
         await kv('SREM', `watchers:${key}`, chat);
-        if (!(await kv('SCARD', `watchers:${key}`))) { await kv('SREM', 'watched', key); await kv('DEL', `state:${key}`); }
+        if (!(await kv('SCARD', `watchers:${key}`))) { await kv('SREM', key.startsWith('d:') ? 'spwatched' : 'watched', key); await kv('DEL', `state:${key}`); }
     }
     await kv('DEL', `subs:${chat}`, `digest:${chat}`, `dstate:${chat}`);
     await kv('SREM', 'digests', String(chat));
@@ -262,6 +266,78 @@ async function runAlerts({ snapshot } = {}) {
     return { watched: watched.length, sent, failed };
 }
 
+// ---------------------------------------------------------------- Stability Pool depositors
+const { latestDepositors, replay } = require('./stabilitypool');
+const poolLiquidations = db.prepare('SELECT * FROM liquidations WHERE branch = ? AND block > ? AND block <= ? AND pool_at > 0 AND debt_offset_sp > 0 ORDER BY block, log_index');
+const DEP_FOOTER = '\n\n<i>ℹ️ Alerts arrive up to about 30 minutes after a liquidation and are for information purposes only. Before acting on a deposit, check its current state in the front end of your choice.</i>';
+const depositUrl = addr => `${SITE}/m?deposit=${addr}#branches`;
+const utc = ms => { const d = new Date(ms); return `${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`; };
+const whole = v => Math.round(v).toLocaleString('en-US');
+// each pool of a depositor now: { now, coll, yield, after, sinceBlock }
+const poolsOf = (snap, addr) => Object.fromEntries(snap.depositors.filter(d => d.a === addr).map(d => [d.branch, { now: d.now, coll: d.coll, after: d.after, sinceBlock: d.sinceBlock }]));
+const depState = (snap, addr) => ({ block: snap.block, pools: poolsOf(snap, addr) });
+
+// The messages for one depositor (state: last reported; now: the depositor snapshot); { end: true } when it has nothing left in any pool
+function detectDeposit(addr, state, snap) {
+    const now = poolsOf(snap, addr), link = `<a href="${depositUrl(addr)}">${short(addr)}</a>`, messages = [];
+    for (const branch of new Set([...Object.keys(state.pools), ...Object.keys(now)])) {
+        const was = state.pools[branch], is = now[branch], liqs = poolLiquidations.all(branch, state.block, snap.block);
+        if (was && is && is.sinceBlock === was.sinceBlock && liqs.length && was.now > 0) {
+            // no deposit, withdrawal or claim since the last report: the deposit through each liquidation
+            const r = replay(was.now, liqs);
+            if (!r.steps.length) continue;
+            const used = r.steps.reduce((a, s) => a + s[1], 0), got = r.steps.reduce((a, s) => a + s[2], 0), value = r.steps.reduce((a, s) => a + s[2] * s[3], 0);
+            const lines = liqs.map(l => `• ${utc(l.timestamp)}: ${compact(l.debt_offset_sp)} BOLD of debt absorbed, ${amount(l.coll_sent_sp)} ${esc(branch)} to the pool (${pct(l.debt_offset_sp / l.pool_at * 100, l.debt_offset_sp / l.pool_at < 0.01 ? 2 : 0)} of it)`
+                + (l.jit_count ? `, ${pct(l.jit_bold / l.debt_offset_sp * 100, 1)} of it taken by just-in-time deposits` : ''));
+            const low = is.now < 0.2 * is.after && was.now >= 0.2 * is.after;   // the first run below 20% of the deposit since its last update
+            messages.push(`<b>💧 ${liqs.length > 1 ? `${liqs.length} liquidations` : 'Liquidation'} in the ${esc(branch)} Stability Pool</b>\n${lines.join('\n')}\n\n`
+                + `Your deposit ${link}:\n• BOLD used: <b>${whole(used)}</b> (deposit ${whole(was.now)} → <b>${whole(is.now)} BOLD</b>)\n`
+                + `• ${esc(branch)} received: <b>${amount(got)}</b> (${dollars(value)} at the time)\n• Gain on the BOLD used: <b>${value >= used ? '+' : '−'}${dollars(value - used)}</b> (${value >= used ? '+' : '−'}${pct(Math.abs(value / used - 1) * 100, 1)})`
+                + (low ? `\n\n⚠️ Liquidations have used ${pct((1 - is.now / is.after) * 100, 0)} of this deposit.` : '')
+                + `\n\n${esc(branch)} waiting to be claimed: ${amount(is.coll)}`);
+        } else if (was && !is) {
+            messages.push(`<b>Deposit closed in the ${esc(branch)} Stability Pool</b>\nDeposit ${link}: withdrawn, with its collateral claimed.${liqs.length ? `\n${liqs.length} liquidation${liqs.length === 1 ? '' : 's'} in the pool since the last update.` : ''}`);
+        } else if (!was && is) {
+            messages.push(`<b>New deposit in the ${esc(branch)} Stability Pool</b>\nDeposit ${link}: <b>${whole(is.now)} BOLD</b>.`);
+        } else if (was && is && is.sinceBlock !== was.sinceBlock) {
+            const change = is.after - was.now;
+            messages.push(`<b>Deposit ${Math.abs(change) < 0.5 ? 'updated' : change > 0 ? 'topped up' : 'partly withdrawn'} in the ${esc(branch)} Stability Pool</b>\nDeposit ${link}: <b>${whole(is.now)} BOLD</b> (was ${whole(was.now)}).`
+                + `${is.coll > 1e-9 ? `\n${esc(branch)} waiting to be claimed: ${amount(is.coll)}` : ''}${liqs.length ? `\n${liqs.length} liquidation${liqs.length === 1 ? '' : 's'} in the pool since the last update.` : ''}`);
+        }
+    }
+    const end = !Object.keys(now).length;
+    if (end && Object.keys(state.pools).length) messages.push(`<b>No deposit left</b>\n${link} has no deposit in the Stability Pools any more. Alerts for it have stopped.`);
+    return { messages: messages.map(m => m + (end ? '' : `\n\n<a href="${depositUrl(addr)}">Open this deposit on boldbot.io →</a> 🤖👀`) + DEP_FOOTER), end };
+}
+
+async function runDepositAlerts() {
+    if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN || !process.env.TELEGRAM_BOT_TOKEN) return { skipped: 'not configured' };
+    const snap = latestDepositors();
+    if (!snap) return { skipped: 'no depositor snapshot' };
+    const watched = await kv('SMEMBERS', 'spwatched');
+    let sent = 0, failed = 0;
+    for (const key of watched) {
+        try {
+            const addr = key.slice(2), raw = await kv('GET', `state:${key}`), state = raw ? JSON.parse(raw) : null;
+            if (!state) { await kv('SET', `state:${key}`, JSON.stringify(depState(snap, addr))); continue; }   // new: report from the next run
+            if (state.block >= snap.block) continue;
+            const { messages, end } = detectDeposit(addr, state, snap), chats = await kv('SMEMBERS', `watchers:${key}`);
+            for (const text of messages) for (const chat of chats) {
+                const r = await telegram('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
+                if (r.ok) sent++;
+                else { failed++; if (r.error_code === 403) await dropChat(chat); }
+            }
+            if (end) { for (const chat of chats) await kv('SREM', `subs:${chat}`, key); await kv('DEL', `watchers:${key}`, `state:${key}`); await kv('SREM', 'spwatched', key); }
+            else if (await kv('SCARD', `watchers:${key}`)) await kv('SET', `state:${key}`, JSON.stringify(depState(snap, addr)));
+            else await kv('DEL', `state:${key}`);
+        } catch (e) {
+            failed++;
+            console.warn(`Deposit alert for ${key} not sent: ${e.message}`);
+        }
+    }
+    return { watched: watched.length, sent, failed };
+}
+
 // ---------------------------------------------------------------- Summaries (/digest)
 // Sent at 08:00 UTC: daily, on Mondays (weekly) or on the 1st (monthly), by the first run at or after that time. Each summary
 // covers the period since the previous scheduled time and shows each followed trove as /status does, with what changed.
@@ -280,6 +356,8 @@ const hitsInPeriod = db.prepare(`SELECT r.tx_hash, t.debt_redeemed, t.coll_redee
     (SELECT MAX(e.coll_market_price) FROM redemption_events e WHERE e.tx_hash = t.tx_hash AND e.branch = t.branch) AS price
     FROM redemption_troves t JOIN redemptions r USING (tx_hash) WHERE t.branch = ? AND t.trove_id = ? AND r.timestamp >= ? AND r.timestamp < ?`);
 const redeemedInPeriod = db.prepare('SELECT COALESCE(SUM(amount), 0) AS v FROM redemptions WHERE timestamp >= ? AND timestamp < ?');
+const liqsInPeriod = db.prepare('SELECT debt_offset_sp FROM liquidations WHERE branch = ? AND timestamp >= ? AND timestamp < ? AND debt_offset_sp > 0');
+const { spExport } = require('./stabilitypool');
 
 async function runDigests({ snapshot, now = Date.now() } = {}) {
     if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN || !process.env.TELEGRAM_BOT_TOKEN) return { skipped: 'not configured' };
@@ -307,7 +385,13 @@ async function runDigests({ snapshot, now = Date.now() } = {}) {
                         hits: rows.length ? { txs: new Set(rows.map(r => r.tx_hash)).size, debt: rows.reduce((a, r) => a + r.debt_redeemed, 0),
                             coll: rows.reduce((a, r) => a + r.coll_redeemed, 0), result: rows.reduce((a, r) => a + (r.price != null ? r.debt_redeemed - r.coll_redeemed * r.price : 0), 0) } : { txs: 0 } };
                 }
-                for (const text of V.digestMessages(snap, weeks, set.freq, from, to, keys, perTrove, redeemedInPeriod.get(from, to).v)) {
+                // a followed depositor: the period's liquidations in each pool it is in
+                const deps = keys.some(k => k.startsWith('d:')) ? spExport().depositors : null, perDeposit = {};
+                for (const key of keys.filter(k => k.startsWith('d:'))) {
+                    const d = deps?.list.find(x => x.a === key.slice(2));
+                    perDeposit[key] = (d?.pools || []).map(p => { const rows = liqsInPeriod.all(p.b, from, to); return { branch: p.b, n: rows.length, debt: rows.reduce((a, l) => a + l.debt_offset_sp, 0) }; }).filter(x => x.n);
+                }
+                for (const text of V.digestMessages(snap, weeks, set.freq, from, to, keys, perTrove, redeemedInPeriod.get(from, to).v, deps, perDeposit)) {
                     const r = await telegram('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
                     if (r.ok) { sent++; delivered++; }
                     else { failed++; if (r.error_code === 403) { await dropChat(chat); dropped = true; break; } }
@@ -325,7 +409,7 @@ async function runDigests({ snapshot, now = Date.now() } = {}) {
     return { digests: chats.length, due, sent, failed };
 }
 
-module.exports = { runAlerts, runDigests, lastScheduled, weekVolumes, buildModel, troveView, stateOf, detect, batchHits, troveHits, kv, telegram };
+module.exports = { runAlerts, runDigests, runDepositAlerts, detectDeposit, depState, lastScheduled, weekVolumes, buildModel, troveView, stateOf, detect, batchHits, troveHits, kv, telegram };
 
 if (require.main === module) {
     runAlerts().then(r => console.log('Telegram alerts:', JSON.stringify(r))).catch(e => { console.error(e.message); process.exit(1); });

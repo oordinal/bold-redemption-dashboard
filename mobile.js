@@ -152,8 +152,9 @@ function supplyBridge(bm, end, flows, debtAt) {
 
 // reds: redemption rows (queries.redemptions); troves: the trove snapshot with its weeks ({ typical, busiest }); bm: batch_managers.json;
 // status: { lastSyncedBlock, generatedAt }; hits: each trove's redemptions (queries.troveRedemptions); flows: a branch's flows of debt
-// over a window (queries.debtFlows). Null until the trove snapshot and the batch managers' history exist.
-function mobileData({ reds, troves, bm, status, hits, flows, debtAt }) {
+// over a window (queries.debtFlows); sp: the Stability Pools section's data (stabilitypool.js spExport). Null until the trove snapshot and
+// the batch managers' history exist.
+function mobileData({ reds, troves, bm, status, hits, flows, debtAt, sp }) {
     if (!troves || !troves.weeks || !bm) return null;
     const inc = incidentTxs();
     const end = status.generatedAt || Math.max(...reds.map(r => r.timestamp));
@@ -221,6 +222,9 @@ function mobileData({ reds, troves, bm, status, hits, flows, debtAt }) {
         periods: Object.fromEntries([['d1', 1], ['d7', 7], ['d30', 30], ['d90', 90], ['d180', 180]].map(([k, d]) => [k, period(reds, end, d * DAY, inc)])),
         zombies: zombiesBefore(troves, hits),
         ...(flows ? { supply: supplyBridge(bm, end, flows, debtAt) } : {}),
+        // Stability Pools (stabilitypool.js): the liquidations of the last 180 days, each with the pool at that moment, Liquity's price and the
+        // just-in-time deposits; each pool's yield, interest paid and size at the start over 7, 30, 90 and 180 days; its yield per BOLD deposited
+        ...(sp?.liquidations ? { pools: { liquidations: sp.liquidations, stats: sp.stats, yieldIndex: sp.yieldIndex } } : {}),
         monitor: { end: bm.end, systemNow: null, managers: bm.batches.filter(b => b.debt >= 1).sort((a, b) => b.debt - a.debt).map(b => managerDetail(b, bm.end)) },
         trends
     };
