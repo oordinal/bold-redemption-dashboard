@@ -12,6 +12,7 @@ const { syncBatchManagers, batchManagersExport } = require('./batchmanagers');
 const { weekVolumes } = require('./alerts');
 const { mobileData } = require('./mobile');
 const { spExport, syncStabilityPools } = require('./stabilitypool');
+const { realRateExport } = require('./realrate');
 
 const SYNC_INTERVAL_MINUTES = Number(process.env.SYNC_INTERVAL_MINUTES || 5);
 
@@ -126,6 +127,22 @@ app.get('/api/depositors', (req, res) => {
     }
 });
 
+// The real rate, as export.js writes it to history.json and realrate.json (worked out at most once a minute)
+let realRateCache = null;
+function realRate() {
+    if (!realRateCache || Date.now() - realRateCache.at > 60e3) { const t = queries.troves(); realRateCache = { at: Date.now(), data: t ? realRateExport(t) : null }; }
+    return realRateCache.data;
+}
+for (const name of ['history', 'realrate']) app.get(`/api/${name}`, (req, res) => {
+    try {
+        const rr = realRate();
+        if (!rr) return res.status(404).json({ error: 'trove snapshot not ready yet' });
+        res.json(rr[name]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 app.get('/api/trovehits', (req, res) => {
     try {
         res.json(queries.troveHits());
@@ -176,7 +193,7 @@ function startSync() {
 }
 
 // The site's pages are one file, served at each page's address (as on Vercel)
-app.get(['/redemptions', '/troves', '/branches', '/methodology'], (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get(['/redemptions', '/troves', '/branches', '/real-rate', '/methodology'], (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 // The phone page (phones are sent there by index.html)
 app.get('/m', (req, res) => res.sendFile(path.join(__dirname, 'public', 'm.html')));
 

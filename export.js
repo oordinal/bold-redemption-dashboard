@@ -14,6 +14,7 @@ const { syncBatchManagers, batchManagersExport } = require('./batchmanagers');
 const { runAlerts, runDigests, runDepositAlerts, weekVolumes } = require('./alerts');
 const { mobileData } = require('./mobile');
 const { syncStabilityPools, spExport } = require('./stabilitypool');
+const { realRateExport } = require('./realrate');
 
 const outDir = path.resolve(process.argv[2] || 'out');
 
@@ -100,6 +101,14 @@ async function main() {
         write('troves.json', troves);
     }
     write('trovehits.json', queries.troveHits());
+    // The real rate of each trove, for the Real rate tab and each trove's own section: every trove month by month (history.json), the troves
+    // in the snapshot over 30, 90 and 180 days and each batch (realrate.json); from the database only, and a failure never stops the export
+    try {
+        const rr = troves && realRateExport(troves);
+        if (rr) { write('history.json', rr.history); write('realrate.json', rr.realrate); }
+    } catch (e) {
+        console.warn(`Real rate data not written: ${e.message}`);
+    }
     const ops = troveOpsExport();
     if (ops) write('troveops.json', ops);
     const pools = poolVolumeExport();
