@@ -25,7 +25,7 @@ const monthOf = ms => { const d = new Date(ms); return `${FULL_MONTHS[d.getUTCMo
 const stamp = ms => { const d = new Date(ms); return `${day(ms)}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`; };
 
 // The last lines of every message: the link to the trove (where there is one) and the same reminder as every alert
-const FOOTER = '\n\n<i>ℹ️ Alerts arrive up to about 30 minutes after a change occurs on chain and are for information purposes only. Before acting on a trove, check its current state in the front end of your choice.</i>';
+const FOOTER = '\n\n<i>ℹ️ Alerts arrive up to about 15 minutes after a change occurs on chain and are for information purposes only. Before acting on a trove, check its current state in the front end of your choice.</i>';
 const troveUrl = t => `${SITE}/troves?trove=${encodeURIComponent(t.b.name)}:${t.id}`;
 const linkLine = t => `<a href="${troveUrl(t)}">Open this trove on boldbot.io →</a> 🤖👀`;
 const BAND = {
@@ -128,7 +128,7 @@ function depositBlock(deps, i, key, extra = {}) {
     return [`<b>${i}. Deposits of ${short(addr)}</b>`, ...lines, extra.period, depositLink(addr)].filter(Boolean).join('\n');
 }
 // the reminder line when deposits are among the blocks
-const FOOTER_ANY = '\n\n<i>ℹ️ Alerts arrive up to about 30 minutes after a change occurs on chain and are for information purposes only. Before acting on a trove or a deposit, check its current state in the front end of your choice.</i>';
+const FOOTER_ANY = '\n\n<i>ℹ️ Alerts arrive up to about 15 minutes after a change occurs on chain and are for information purposes only. Before acting on a trove or a deposit, check its current state in the front end of your choice.</i>';
 
 // Joins blocks into messages under Telegram's limit (4,096 characters), each with the footer; the tail goes on the last one
 function pack(head, blocks, tail, limit = 3800, footer = FOOTER) {
@@ -155,7 +155,7 @@ function statusMessages(snap, keys, deps) {
 function safeMessages(snap, keys) {
     const m = model(snap);
     const head = `🛡 <b>Lowest rate to stay in the green</b> · ${stamp(snap.ts * 1000)}`;
-    if (!m.weeks) return [`${head}\n\nNot available yet: the redemption history is being prepared. Try again in about 30 minutes.${FOOTER}`];
+    if (!m.weeks) return [`${head}\n\nNot available yet: the redemption history is being prepared. Try again in about 10 minutes.${FOOTER}`];
     const branchLines = m.branches.map(b => {
         const s = branchSafe(m, b), name = `<b>${esc(b.name)}:</b>`;
         if (s.any) return `${name} any rate\nthe Stability Pool covers the branch: it takes no redemptions now`;

@@ -154,7 +154,7 @@ const statusLine = (view, state) => {
     return `Status: ${text}${was}`;
 };
 // The last line of every message
-const FOOTER = '\n\n<i>ℹ️ Alerts arrive up to about 30 minutes after a change occurs on chain and are for information purposes only. Before acting on a trove, check its current state in the front end of your choice.</i>';
+const FOOTER = '\n\n<i>ℹ️ Alerts arrive up to about 15 minutes after a change occurs on chain and are for information purposes only. Before acting on a trove, check its current state in the front end of your choice.</i>';
 
 // The messages for one trove (state: last reported; view: now); { end: true } when the subscription should stop
 // own: the redemptions on this trove itself (for a self-managed trove); every trove gets at most one message per run
@@ -269,7 +269,7 @@ async function runAlerts({ snapshot } = {}) {
 // ---------------------------------------------------------------- Stability Pool depositors
 const { latestDepositors, replay } = require('./stabilitypool');
 const poolLiquidations = db.prepare('SELECT * FROM liquidations WHERE branch = ? AND block > ? AND block <= ? AND pool_at > 0 AND debt_offset_sp > 0 ORDER BY block, log_index');
-const DEP_FOOTER = '\n\n<i>ℹ️ Alerts arrive up to about 30 minutes after a liquidation and are for information purposes only. Before acting on a deposit, check its current state in the front end of your choice.</i>';
+const DEP_FOOTER = '\n\n<i>ℹ️ Alerts arrive up to about 15 minutes after a liquidation and are for information purposes only. Before acting on a deposit, check its current state in the front end of your choice.</i>';
 const depositUrl = addr => `${SITE}/m?deposit=${addr}#branches`;
 const utc = ms => { const d = new Date(ms); return `${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`; };
 const whole = v => Math.round(v).toLocaleString('en-US');

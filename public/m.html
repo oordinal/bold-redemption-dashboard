@@ -746,7 +746,7 @@
                     </div>
                     <div class="lp-chat px-3 py-4" id="lpChat" aria-hidden="true"></div>
                 </div>
-                <p class="text-[11px] mt-4 text-center" style="color: #6c6b66">Alerts arrive up to about 30 minutes after a change on chain and are for information only.</p>`;
+                <p class="text-[11px] mt-4 text-center" style="color: #6c6b66">Alerts arrive up to about 15 minutes after a change on chain and are for information only.</p>`;
         function openTgHow() {
             sheetBack = $('sheet').classList.contains('on') ? { html: $('sheetBody').innerHTML, top: $('sheetBody').scrollTop } : null;
             demoStop(); openSheet(tgHowHtml(!!sheetBack), startChat);
@@ -1432,7 +1432,7 @@
                 <span><span class="lp-cmd">/status</span> troves and deposits</span><span><span class="lp-cmd">/list</span> what you follow</span><span><span class="lp-cmd">/digest</span> summaries</span></div>
             ${msgs.length ? `<div class="text-[12px] font-semibold mt-6 mb-2" style="color: var(--ink-2)">An example: 50,000 BOLD in the ${x.ex.branch} pool, through the liquidation of ${new Date(x.big.ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</div>
             <div class="rounded-2xl px-3 py-4 flex flex-col gap-2.5" style="background: #0c1017; border: 1px solid rgba(255,255,255,.07)">${msgs.map(m => `<div class="lp-bubble ${m.who}" style="animation: none">${m.html}<span class="meta">${m.t}</span></div>`).join('')}</div>` : ''}
-            <p class="text-[11px] mt-4 text-center" style="color: #6c6b66">Alerts arrive up to about 30 minutes after a liquidation and are for information only.</p>`; };
+            <p class="text-[11px] mt-4 text-center" style="color: #6c6b66">Alerts arrive up to about 15 minutes after a liquidation and are for information only.</p>`; };
         // opened from a depositor's panel, it offers the way back to it (as "How do Telegram alerts work?" from a trove)
         document.addEventListener('click', e => { if (!e.target.closest('[data-sphow]')) return; e.preventDefault();
             const body = $('sheetBody'), open = $('sheet').classList.contains('on');

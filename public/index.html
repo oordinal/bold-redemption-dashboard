@@ -558,7 +558,7 @@
                             <span><span class="lp-cmd">/digest</span> daily, weekly or monthly summary</span>
                         </div>
                         <div><div class="flex flex-wrap items-center gap-3"><button type="button" class="lp-btn" id="lpTgFind" style="font-size: 13px; padding: 8px 14px; background: var(--series-1); box-shadow: 0 10px 30px -12px rgba(57,135,229,.8)">Find a trove to follow</button></div>
-                        <p class="text-[11px] mt-4" style="color: #6c6b66">Alerts arrive up to about 30 minutes after a change on chain and are for information only.</p></div>
+                        <p class="text-[11px] mt-4" style="color: #6c6b66">Alerts arrive up to about 15 minutes after a change on chain and are for information only.</p></div>
                     </div>
                     <div class="rounded-2xl overflow-hidden" style="background: #0c1017; border: 1px solid rgba(255,255,255,.07)">
                         <div class="flex items-center gap-2.5 px-4 py-3" style="border-bottom: 1px solid rgba(255,255,255,.06); background: rgba(255,255,255,.02)">
@@ -1536,7 +1536,7 @@
                     <div class="rounded-xl p-4" style="background: rgba(57,135,229,.06); border: 1px solid rgba(57,135,229,.2)">
                         <div class="mono text-xs" style="color: #8bb8f0">04 · SERVE</div>
                         <div class="font-semibold mt-1">Storage and refresh</div>
-                        <p class="text-xs mt-2 leading-relaxed" style="color: var(--ink-2)">Results are stored in SQLite. The local server syncs new blocks every 5 minutes with 3 confirmations; the hosted version is refreshed by a GitHub Actions job scheduled every 30 minutes, which GitHub can delay, so updates may arrive a few hours apart.</p>
+                        <p class="text-xs mt-2 leading-relaxed" style="color: var(--ink-2)">Results are stored in SQLite. The local server syncs new blocks every 5 minutes with 3 confirmations; the hosted version is refreshed by a GitHub Actions job started every 10 minutes by an external scheduler. GitHub can occasionally delay a run, and the published files are cached for up to 5 minutes, so the page can be up to about 15 minutes behind the chain.</p>
                     </div>
                 </div>
 
@@ -4481,7 +4481,7 @@
                     <span><span class="lp-cmd">/status</span> troves and deposits</span><span><span class="lp-cmd">/list</span> what you follow</span><span><span class="lp-cmd">/digest</span> summaries</span></div>
                 ${msgs.length ? `<div class="text-xs font-semibold mt-5 mb-2" style="color: var(--ink-2)">An example: 50,000 BOLD in the ${x.ex.branch} pool, through the liquidation of ${new Date(x.big.ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
                 <div class="rounded-2xl px-3 py-4 flex flex-col gap-2.5" style="background: #0c1017; border: 1px solid rgba(255,255,255,.07)">${msgs.map(m => `<div class="lp-bubble ${m.who}" style="animation: none">${m.html}<span class="meta">${m.t}</span></div>`).join('')}</div>` : ''}
-                <p class="text-[11px] mt-4 text-center" style="color: #6c6b66">Alerts arrive up to about 30 minutes after a liquidation and are for information only.</p></div>`;
+                <p class="text-[11px] mt-4 text-center" style="color: #6c6b66">Alerts arrive up to about 15 minutes after a liquidation and are for information only.</p></div>`;
         }
         // a depositor in the right column (a search result, a saved deposit, an example, a shared ?deposit= link)
         function spShowDepositor(d, scroll = true) {

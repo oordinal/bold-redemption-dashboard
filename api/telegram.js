@@ -1,6 +1,6 @@
 // Vercel function: the webhook of @BoldbotAlertsBot. Telegram sends every message and button press here; the function
 // keeps the subscriptions in Upstash Redis and answers in the chat. The alerts themselves are sent by alerts.js in the
-// 30-minute job. No dependencies (Vercel installs none for this project): Telegram and Upstash are reached with fetch.
+// 10-minute job. No dependencies (Vercel installs none for this project): Telegram and Upstash are reached with fetch.
 //   /start <code>  subscribe to the trove or the Stability Pool depositor in the code (the "Alerts on Telegram" buttons on boldbot.io)
 //   /status        the current state of the followed troves (a button per trove, or all)
 //   /safe          the lowest rate to stay in the green on each branch, and for each followed trove
@@ -17,7 +17,7 @@ const V = require('./_view');
 
 const SITE = process.env.SITE_URL || 'https://www.boldbot.io';
 const MAX_TROVES = 20;                     // troves one chat can follow
-const FOOTER = '\n\n<i>ℹ️ Alerts arrive up to about 30 minutes after a change occurs on chain and are for information purposes only. Before acting on a trove, check its current state in the front end of your choice.</i>';
+const FOOTER = '\n\n<i>ℹ️ Alerts arrive up to about 15 minutes after a change occurs on chain and are for information purposes only. Before acting on a trove, check its current state in the front end of your choice.</i>';
 
 async function kv(...command) {
     const r = await fetch(process.env.KV_REST_API_URL, {
@@ -88,7 +88,7 @@ async function subscribeDeposit(chat, key) {
     await kv('SADD', `watchers:${key}`, String(chat));
     await kv('SADD', 'spwatched', key);
     const pools = d.pools.map(p => `• ${p.b} pool: ${Math.round(p.now).toLocaleString('en-US')} BOLD`).join('\n');
-    return reply(chat, `✅ <b>You now follow the deposits of <a href="${V.depositUrl(addr)}">${short(addr)}</a></b>\n${pools}\nYou will get an alert when a liquidation uses a deposit (what it used and what it received), when liquidations have used most of it, and when it is withdrawn or topped up.\n\nAlerts start from the next data update, within about 30 minutes. /list shows what you follow.${V.FOOTER_ANY}`);
+    return reply(chat, `✅ <b>You now follow the deposits of <a href="${V.depositUrl(addr)}">${short(addr)}</a></b>\n${pools}\nYou will get an alert when a liquidation uses a deposit (what it used and what it received), when liquidations have used most of it, and when it is withdrawn or topped up.\n\nAlerts start from the next data update, within about 10 minutes. /list shows what you follow.${V.FOOTER_ANY}`);
 }
 
 async function subscribe(chat, key) {
@@ -105,7 +105,7 @@ async function subscribe(chat, key) {
     const what = d.t.batchManager
         ? `Its rate is set by batch manager ${short(d.t.batchManager)}. You will get an alert when redemptions hit troves of the batch, when the manager changes the rate, or when the trove leaves the batch, becomes a zombie or closes.`
         : `Its rate is set by the owner. You will get an alert when it is redeemed against, when a batch in front of it moves its rate above it, when it joins a batch, becomes a zombie or closes.`;
-    return reply(chat, `✅ <b>You now follow trove <a href="${d.link}">${short(d.t.id)}</a></b> · ${d.branch} · ${pct(d.t.rate)}\n${what}\n\nAlerts start from the next data update, within about 30 minutes. /list shows the troves you follow.${FOOTER}`);
+    return reply(chat, `✅ <b>You now follow trove <a href="${d.link}">${short(d.t.id)}</a></b> · ${d.branch} · ${pct(d.t.rate)}\n${what}\n\nAlerts start from the next data update, within about 10 minutes. /list shows the troves you follow.${FOOTER}`);
 }
 
 async function unsubscribe(chat, key) {

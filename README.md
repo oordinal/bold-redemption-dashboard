@@ -29,7 +29,7 @@ those few redemptions keep their estimate.
 
 Vercel only serves static files, so the data is produced elsewhere:
 
-1. `.github/workflows/sync.yml` runs every 30 minutes, started by an external scheduler (and on demand from the Actions tab). It restores
+1. `.github/workflows/sync.yml` runs every 10 minutes, started by an external scheduler (and on demand from the Actions tab). It restores
    the SQLite database from the `data` branch, runs `node export.js out` to sync new redemptions,
    and force-pushes the JSON snapshot plus the database to `data` as a single commit.
 2. Vercel serves `public/` and proxies `/data/*` to that branch (see `vercel.json`).
@@ -39,7 +39,7 @@ Setup: add your Alchemy key as the repository secret `ALCHEMY_API_KEY` (and opti
 `ETHERSCAN_API_KEY`), run the workflow once, then import the repository in Vercel with the default settings.
 GitHub delays or drops scheduled runs (in practice they came hours apart), so the workflow's own schedule is only a
 backup that runs twice a day. The regular refresh comes from an external cron service (for example cron-job.org), which starts the
-workflow every 30 minutes with a `POST` to
+workflow every 10 minutes with a `POST` to
 `https://api.github.com/repos/<owner>/<repo>/actions/workflows/sync.yml/dispatches` and the body `{"ref":"main"}`,
 authenticated by a fine-grained token limited to this repository with only the Actions (read and write) permission.
 Starting the workflow by hand from the Actions tab refreshes the data at once. If the external service stops, the
@@ -155,7 +155,7 @@ the time; a warning once liquidations have used 80% of it; a note when it is wit
   function `api/telegram.js` (webhook protected by a secret), which stores the subscription in Upstash Redis and answers.
 - **Alerts**: after each trove snapshot, `alerts.js` compares every followed trove with the state last reported for it
   (also in Upstash) and sends what changed, so each change is reported once even if a run is repeated. Alerts therefore
-  arrive up to about 30 minutes after a change. The queue figures follow the page's rules.
+  arrive up to about 15 minutes after a change (a run every 10 minutes, plus the time GitHub takes to start it). The queue figures follow the page's rules.
 - **Commands**: `/status` (the state of the followed troves: a button per trove, or all), `/safe` (the lowest rate to stay
   in the green on each branch and for each followed trove, with how concentrated that protection is), `/digest` (a daily,
   weekly or monthly summary, sent by `alerts.js` at 08:00 UTC), `/list`, `/stop`, `/help`. `/status` and `/safe` read the
