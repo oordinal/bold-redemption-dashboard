@@ -203,9 +203,11 @@ function mobileData({ reds, troves, bm, status, hits, flows, debtAt, sp }) {
         return { op: b.operator, st: b.strategy, br: b.branch, addr: b.manager, rate: b.rate, debt: b.debt, troves: b.troves, score: b.score ? b.score.total : null,
             busy: sum(d7, c => c[3]) >= 5 || l7.length >= 4, changes30: b.changes.filter(c => c[0] > bm.end - 30 * 86400).length };
     }).sort((a, b) => b.debt - a.debt);
-    // Branch trends: every third 2-hour sample (6 hours) and the latest, [time, pool / debt in %, average rate, debt]; the samples are
-    // read at the same blocks on every branch, so the share of each redemption can be computed per point
-    const trends = Object.fromEntries(Object.entries(bm.branches).map(([k, b]) => [k, b.samples.filter((p, i) => i % 3 === 0 || i === b.samples.length - 1)
+    // Branch trends: the latest 2-hour sample in each 6-hour step of the clock (UTC) and the very latest, [time, pool / debt in %, average
+    // rate, debt]. Steps fixed to the clock, not counted from the start of the period, so every update draws the same points (only the
+    // latest moves); the samples are read at the same blocks on every branch, so the share of each redemption can be computed per point
+    const STEP6 = 6 * 3600;
+    const trends = Object.fromEntries(Object.entries(bm.branches).map(([k, b]) => [k, b.samples.filter((p, i, xs) => i === xs.length - 1 || Math.floor(p[0] / STEP6) !== Math.floor(xs[i + 1][0] / STEP6))
         .map(p => [p[0], p[1] ? R(p[2] / p[1] * 100, 2) : null, p[3], p[1]])]));
 
     return {

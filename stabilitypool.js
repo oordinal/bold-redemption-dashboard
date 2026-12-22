@@ -210,10 +210,13 @@ function poolStats() {
             const span = last.t - s[i0].t;
             stats[branch][`d${days}`] = { paid: Math.round(paid), start: Math.round(s[i0].sp), yield: span && area ? R(paid / (area / span) / (span / (365 * DAY)) * 100, 2) : null };
         }
-        let idx = 0; const pts = [];
+        let idx = 0; const pts = [], cut = Math.floor((end - 30 * DAY) / DAY) * DAY;   // where the 6-hour steps begin: a whole day
         s.forEach((x, i) => {
             if (i && s[i - 1].sp > 0) idx += (x.minted + x.pend - s[i - 1].pend) / s[i - 1].sp;
-            if (i === 0 || i === s.length - 1 || (x.t >= end - 30 * DAY ? i % 3 === 0 : i % 12 === 0)) pts.push([Math.round(x.t / 1000), +idx.toFixed(8)]);
+            // the first and the latest sample, and the latest in each step of the clock (UTC): 6 hours over the last 30 days, a day before;
+            // steps fixed to the clock, so every update keeps the same points
+            const step = x.t >= cut ? DAY / 4 : DAY;
+            if (i === 0 || i === s.length - 1 || Math.floor(x.t / step) !== Math.floor(s[i + 1].t / step)) pts.push([Math.round(x.t / 1000), +idx.toFixed(8)]);
         });
         yieldIndex[branch] = pts;
     }
