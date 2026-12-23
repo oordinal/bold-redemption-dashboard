@@ -1250,7 +1250,7 @@
                     <div class="tiles grid grid-cols-2 gap-3 mt-3">
                         ${fig('In the pool', `<span class="whitespace-nowrap">${compact(b.sp)}${BOLD_ICO}</span>`, 'now')}${fig('Yield', yld == null ? '–' : pct(yld), 'annualised')}
                         ${fig('Liquidations', fmt(inRange.length), inRange.length ? `${compact(debt)} repaid` : 'none')}${fig('Received', inRange.length ? collFmt(coll) : '–', inRange.length ? `${n} · ${usdC(usdNow)} now` : n)}
-                        ${per ? `${fig('Interests paid', `<span class="whitespace-nowrap">${compact(per.paid)}${BOLD_ICO}</span>`, 'to depositors')}${fig('Pool change', per.start ? `${chg >= 0 ? '+' : '−'}${fmt(Math.abs(chg), Math.abs(chg) < 10 ? 1 : 0)}%` : '–', per.start ? `from ${compact(per.start)}` : '', per.start ? (chg >= 0 ? 'var(--good)' : 'var(--bad)') : undefined)}` : ''}</div>
+                        ${per ? `${fig('Interest paid', `<span class="whitespace-nowrap">${compact(per.paid)}${BOLD_ICO}</span>`, 'to depositors')}${fig('Pool change', per.start ? `${chg >= 0 ? '+' : '−'}${fmt(Math.abs(chg), Math.abs(chg) < 10 ? 1 : 0)}%` : '–', per.start ? `from ${compact(per.start)}` : '', per.start ? (chg >= 0 ? 'var(--good)' : 'var(--bad)') : undefined)}` : ''}</div>
                     ${spIncome(n, ret)}
                     <div class="mt-3 pt-3" style="border-top: 1px dashed rgba(255,255,255,.08)" data-hintbox>
                         <div class="flex items-center justify-between gap-3"><span class="label inline-flex items-center gap-1 shrink-0" style="line-height: 18px">Just-in-time deposits<button type="button" data-hint aria-label="What just-in-time deposits are" aria-expanded="false" class="tap inline-grid place-items-center w-[18px] h-[18px] rounded-full text-[10px] font-semibold normal-case" style="background: rgba(255,255,255,.08); color: var(--ink-2); letter-spacing: 0">i</button></span>
@@ -1814,9 +1814,13 @@
             segSwitch($('btView'), [['cover', 'Pool coverage'], ['share', 'Redemption share'], ['rate', 'Average rate']], btView, 'btview');
             segSwitch($('btRange'), [[7, '7D'], [30, '30D'], [90, '90D']], btRange, 'btrange');
             const end = M.monitor.end * 1000, from = end - btRange * 864e5, unit = v => btView === 'rate' ? `${fmt(v, 2)}%` : `${fmt(v, 0)}%`;
+            // as on the desktop: every 2-hour sample over 7 and 30 days; over 90 days the latest in each 8-hour step, drawn as a smooth curve
+            const smooth = btRange === 90 ? 8 * 3600e3 : 0;
             const datasets = Object.keys(M.trends).map(br => { const ys = btValues(br);
-                return { label: br, borderColor: BT_COLORS[br], backgroundColor: BT_COLORS[br], borderWidth: 2, pointRadius: 0, pointHitRadius: 6, cubicInterpolationMode: btRange === 90 ? 'monotone' : 'default', tension: btRange === 90 ? .3 : 0,
-                    data: M.trends[br].map((p, i) => ({ x: p[0] * 1000, y: ys[i] })).filter(p => p.x >= from && p.y != null) }; });
+                let data = M.trends[br].map((p, i) => ({ x: p[0] * 1000, y: ys[i] })).filter(p => p.x >= from && p.y != null);
+                if (smooth) data = data.filter((p, i) => i === data.length - 1 || Math.floor(p.x / smooth) !== Math.floor(data[i + 1].x / smooth));
+                return { label: br, borderColor: BT_COLORS[br], backgroundColor: BT_COLORS[br], borderWidth: 2, pointRadius: 0, pointHitRadius: 6,
+                    ...(smooth ? { cubicInterpolationMode: 'monotone' } : { tension: 0 }), data }; });
             if (btView === 'cover') datasets.push({ label: '100%', ref: true, borderColor: '#898781', borderWidth: 1, borderDash: [4, 4], pointRadius: 0, data: [{ x: from, y: 100 }, { x: end, y: 100 }] });
             if (btChart) btChart.destroy();
             btChart = new Chart($('btChart'), { type: 'line', data: { datasets }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },

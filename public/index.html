@@ -3240,7 +3240,7 @@
 
         // Chart time range: a preset or a custom from/to, applied to the three charts and the batch-managed troves
         const DAY = 864e5;
-        const RANGE_DAYS = { '1m': 30, '3m': 91, '6m': 182, '1y': 365 };
+        const RANGE_DAYS = { '1m': 30, '3m': 90, '6m': 180, '1y': 365 };   // the phone's 30, 90 and 180 days
         const chartRange = { preset: '1y', from: null, to: null };
         const hiddenPools = new Set();
         // Two sets of redemptions. allRows: every redemption, exploits included (incidents.json), for the facts: BOLD redeemed,
@@ -3264,8 +3264,9 @@
             + `data-tip-title="${esc(inc.title)}" data-tip="${esc(inc.note)}">${esc(inc.label)}</span>`;
         const isoDate = ts => new Date(ts).toISOString().slice(0, 10);
 
+        // the presets count back from the time of the data shown (the hosted site's latest update, as the phone page), not from the clock
         function rangeBounds() {
-            const now = Date.now();
+            const now = staticMode && dataAsOf ? dataAsOf : Date.now();
             if (chartRange.preset === 'custom') return [chartRange.from, chartRange.to];
             if (chartRange.preset === 'all') return [chartRows.length ? chartRows.at(-1).timestamp : now - RANGE_DAYS['1y'] * DAY, now];
             return [now - RANGE_DAYS[chartRange.preset] * DAY, now];
@@ -3328,6 +3329,7 @@
             troves: '/api/troves', trovehits: '/api/trovehits', troveops: '/api/troveops', batch_managers: '/api/batch_managers', mobile: '/api/mobile', realrate: '/api/realrate', history: '/api/history', depositors: '/api/depositors' };
         let staticMode = false;
         let lastGenerated = null;
+        let dataAsOf = null;   // the hosted site: when the data shown was published (status.json, read with it)
 
         async function detectMode() {
             try {
@@ -3340,9 +3342,13 @@
         }
 
         async function fetchData() {
+            // the hosted site: when this data was published (a failed read keeps the clock for the chart range)
+            const asOf = staticMode ? fetch(API.status, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null) : null;
             const [redemptions, bots, stats] = await Promise.all(
                 [API.redemptions, API.bots, API.stats].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.json()))
             );
+            const status = await asOf;
+            if (status?.generatedAt) dataAsOf = status.generatedAt;
             // Optional: data published before this file existed falls back to all-time totals
             batchData = await fetch(API.batches, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
             // Optional too: the pool volume cards stay hidden until the data has it
@@ -4262,7 +4268,7 @@
                     <div class="spfigs grid gap-y-5 mt-5">
                         ${fig('In the pool', `<span class="whitespace-nowrap">${compact(b.sp)}${BOLD_ICO}</span>`, 'now')}${fig('Yield', yld == null ? '–' : spPct(yld), 'annualised')}
                         ${fig('Liquidations', fmt(inRange.length), inRange.length ? `${compact(debt)} repaid` : 'none')}${fig('Received', inRange.length ? spCollFmt(coll) : '–', inRange.length ? `${n} · ${spUsdC(usdNow)} now` : n)}
-                        ${per ? `${fig('Interests paid', `<span class="whitespace-nowrap">${compact(per.paid)}${BOLD_ICO}</span>`, 'to depositors')}${fig('Pool change', per.start ? `${chg >= 0 ? '+' : '−'}${fmt(Math.abs(chg), Math.abs(chg) < 10 ? 1 : 0)}%` : '–', per.start ? `from ${compact(per.start)}` : '', per.start ? (chg >= 0 ? 'var(--good)' : 'var(--bad)') : undefined)}` : ''}</div>
+                        ${per ? `${fig('Interest paid', `<span class="whitespace-nowrap">${compact(per.paid)}${BOLD_ICO}</span>`, 'to depositors')}${fig('Pool change', per.start ? `${chg >= 0 ? '+' : '−'}${fmt(Math.abs(chg), Math.abs(chg) < 10 ? 1 : 0)}%` : '–', per.start ? `from ${compact(per.start)}` : '', per.start ? (chg >= 0 ? 'var(--good)' : 'var(--bad)') : undefined)}` : ''}</div>
                     ${spIncome(n, ret)}
                     <div class="mt-6 pt-5" style="border-top: 1px solid rgba(255,255,255,.06)">
                         <div class="flex items-center justify-between gap-3"><span class="text-[13px] font-semibold inline-flex items-center" style="color: var(--ink-1)">Just-in-time deposits${infoTip('Some liquidators add BOLD to the pool in the same transaction as the liquidation and withdraw it right after. For that moment they count as depositors, so they take part of the collateral that would otherwise go to the pool\'s depositors.', 'Just-in-time deposits')}</span>
@@ -6302,7 +6308,7 @@
         ];
         const LP_SHADES = ['rgba(57,135,229,.35)', 'rgba(57,135,229,.55)', 'rgba(57,135,229,.8)', '#3987e5'];
         const lpReduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const lpAsOf = () => staticMode && lastGenerated ? Number(lastGenerated) : Date.now();
+        const lpAsOf = () => staticMode && (dataAsOf || lastGenerated) ? Number(dataAsOf || lastGenerated) : Date.now();
         // A scale of steps, the current one lit; shades by step, from: the first step coloured with the ramp (the "above $1" step
         // keeps its own neutral shade)
         function lpSteps(el, lab, labels, k, ranges, shades = LP_SHADES, from = 0) {

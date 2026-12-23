@@ -64,8 +64,9 @@ function period(reds, end, ms, inc) {
         bold: Math.round(sum(all, r => r.amount)), txs: all.length, exploit: Math.round(sum(all.filter(r => inc.has(r.tx_hash.toLowerCase())), r => r.amount)),
         redeemers: new Set(all.map(r => r.sender)).size, metricTxs: rs.length, net: Math.round(sum(priced, r => r.net_profit_usd)),
         gross: Math.round(sum(priced, r => r.gross_profit_usd)), gas: Math.round(sum(priced, r => r.gas_fee_usd)), tips: Math.round(sum(priced, r => r.builder_tip_usd)),
-        discount: R(wavg('spread'), 4), gap: R(wavg('oracle_gap'), 4), fee: rs.length ? R(sum(rs, r => r.fee_usd) * 100 / bold, 4) : null,
-        margin: cost ? R(sum(priced, r => r.net_profit_usd) * 100 / cost, 4) : null,
+        // 8 decimals: the pages round them (to 2 or 3), and fewer here could round a value twice (−1.6124996 → −1.6125 → −1.613)
+        discount: R(wavg('spread'), 8), gap: R(wavg('oracle_gap'), 8), fee: rs.length ? R(sum(rs, r => r.fee_usd) * 100 / bold, 8) : null,
+        margin: cost ? R(sum(priced, r => r.net_profit_usd) * 100 / cost, 8) : null,
         parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v)])), partsTxs: normal.length, pricedTxs: priced.length,
         src, srcTotal: Math.round(bold), flash: [...flash].sort((a, b) => b[1] - a[1]).slice(0, 5),
         top: [...by.values()].sort((a, b) => b.net - a.net).slice(0, 5).map(t => ({ ...t, bold: Math.round(t.bold), net: Math.round(t.net) }))
@@ -203,11 +204,13 @@ function mobileData({ reds, troves, bm, status, hits, flows, debtAt, sp }) {
         return { op: b.operator, st: b.strategy, br: b.branch, addr: b.manager, rate: b.rate, debt: b.debt, troves: b.troves, score: b.score ? b.score.total : null,
             busy: sum(d7, c => c[3]) >= 5 || l7.length >= 4, changes30: b.changes.filter(c => c[0] > bm.end - 30 * 86400).length };
     }).sort((a, b) => b.debt - a.debt);
-    // Branch trends: the latest 2-hour sample in each 6-hour step of the clock (UTC) and the very latest, [time, pool / debt in %, average
-    // rate, debt]. Steps fixed to the clock, not counted from the start of the period, so every update draws the same points (only the
-    // latest moves); the samples are read at the same blocks on every branch, so the share of each redemption can be computed per point
-    const STEP6 = 6 * 3600;
-    const trends = Object.fromEntries(Object.entries(bm.branches).map(([k, b]) => [k, b.samples.filter((p, i, xs) => i === xs.length - 1 || Math.floor(p[0] / STEP6) !== Math.floor(xs[i + 1][0] / STEP6))
+    // Branch trends: the points the desktop's chart draws, [time, pool / debt in %, average rate, debt]: every 2-hour sample of the last
+    // 30 days, and before that the latest in each 8-hour step of the clock (UTC; the desktop's 90 days), and the very latest. Steps fixed
+    // to the clock, so every update draws the same points (only the latest moves); the samples are read at the same blocks on every
+    // branch, so the share of each redemption can be computed per point
+    const STEP8 = 8 * 3600, recent = bm.end - 30 * 86400;
+    const trends = Object.fromEntries(Object.entries(bm.branches).map(([k, b]) => [k, b.samples.filter((p, i, xs) => p[0] >= recent || i === xs.length - 1
+        || Math.floor(p[0] / STEP8) !== Math.floor(xs[i + 1][0] / STEP8))
         .map(p => [p[0], p[1] ? R(p[2] / p[1] * 100, 2) : null, p[3], p[1]])]));
 
     return {
