@@ -136,7 +136,8 @@ function realRateExport(snap) {
     }
     // ---- sums over a stretch of time (A, B]; the opening itself when the stretch starts there (its fee belongs to the first month)
     function agg(R, A, B) {
-        const a0 = Math.max(A, R.opened ?? B), b0 = Math.min(B, R.closed ?? B);
+        // an open trove's stretch ends at the snapshot (the current month is counted up to now, not to its end)
+        const a0 = Math.max(A, R.opened ?? B), b0 = Math.min(B, R.closed ?? END);
         if (b0 - a0 < HOUR) return null;
         let w = 0, ri = 0, fi = 0, rw = 0, fw = 0;
         for (const [t0, t1, d0, rt, f] of R.segs) {

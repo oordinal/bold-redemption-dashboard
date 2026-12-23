@@ -2100,7 +2100,7 @@
         const rhOf = key => { const ms = rhMonths(key); return ms.length ? rhSum(ms) : null; };
         const rhReal = d => d.rate + d.fee + d.upfront + d.borrow + d.reborrow + d.lost;
         const rhMonth = m => new Date(`${m}-15`).toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
-        const rhPeriod = d => RHS.per && d.days > RHS.per * 30.4 - 3 ? `the last ${RHS.per} months` : `${fmt(d.days, 0)} days`;
+        const rhPeriod = d => RHS.per && d.days > RHS.per * 30.4 - 3 ? `the last ${RHS.per} months` : d.days < 1 ? 'less than a day' : Math.round(d.days) === 1 ? '1 day' : `${fmt(d.days, 0)} days`;
         function rhHow() {
             $('rhHow').innerHTML = `<h2 class="${'text-[17px]'} font-semibold tracking-tight">What the real rate includes</h2>
                 <div class="grid ${'grid-cols-1 gap-y-3'} mt-3">${RH_PARTS.map(([k, l, c]) => `<div class="text-[13px] leading-snug" style="color: var(--ink-2)">
