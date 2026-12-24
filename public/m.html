@@ -1810,7 +1810,7 @@
             });
         }
         function renderTrends() {
-            $('btSub').innerText = BT_SUB[btView];
+            $('btSub').innerText = BT_SUB[btView] + (btRange === 90 ? ' One sample every 8 hours.' : '');
             segSwitch($('btView'), [['cover', 'Pool coverage'], ['share', 'Redemption share'], ['rate', 'Average rate']], btView, 'btview');
             segSwitch($('btRange'), [[7, '7D'], [30, '30D'], [90, '90D']], btRange, 'btrange');
             const end = M.monitor.end * 1000, from = end - btRange * 864e5, unit = v => btView === 'rate' ? `${fmt(v, 2)}%` : `${fmt(v, 0)}%`;
@@ -1877,9 +1877,10 @@
             $('concBar').innerHTML = `<div class="relative pt-5">
                     <div class="absolute top-0 text-[10.5px] mono" style="left: 80%; transform: translateX(-50%); color: var(--ink-2)">80%</div>
                     <div class="absolute top-[15px] bottom-0 w-px" style="left: 80%; background: rgba(255,255,255,.55)"></div>
-                    <div class="flex rounded-md overflow-hidden" style="height: 22px; gap: 2px">
-                        ${top.map(t => `<div style="width: ${P(t.debt)}%; min-width: 2px; background: ${col(t)}"></div>`).join('')}
-                        ${list.length > n ? `<div style="flex: 1; background: rgba(255,255,255,.07)"></div>` : ''}</div></div>
+                    <div class="relative rounded-md overflow-hidden" style="height: 22px">
+                        ${(() => { let at = 0; return top.map(t => { const left = at; at += P(t.debt);   // each trove at its exact place: the bar ends at their real share
+                            return `<div class="absolute top-0 bottom-0" style="left: ${left}%; width: max(calc(${P(t.debt)}% - 2px), 1px); background: ${col(t)}"></div>`; }).join('')
+                            + (list.length > n ? `<div class="absolute top-0 bottom-0" style="left: ${at}%; right: 0; background: rgba(255,255,255,.07)"></div>` : ''); })()}</div></div>
                 <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[11.5px]" style="color: var(--ink-2)">
                     <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: rgba(57,135,229,.8)"></span>In a batch</span>
                     <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: #9ea6ae"></span>Self-managed</span>

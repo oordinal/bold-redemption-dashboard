@@ -4145,9 +4145,10 @@
             $('dcBar').innerHTML = `<div class="relative pt-5">
                     <div class="absolute top-0 text-[11px] mono" style="left: 80%; transform: translateX(-50%); color: var(--ink-2)">80%</div>
                     <div class="absolute top-[15px] bottom-0 w-px" style="left: 80%; background: rgba(255,255,255,.55)"></div>
-                    <div class="flex rounded-md overflow-hidden" style="height: 24px; gap: 2px">
-                        ${top.map(t => `<div data-dckey="${esc(t.key)}" class="cursor-pointer hover:brightness-125" style="width: ${P(t.debt)}%; min-width: 2px; background: ${col(t)}" data-tip="${esc(`${short(t.id)} · ${t.b.name} · ${compact(t.debt)} BOLD · ${fmt(P(t.debt), 1)}%`)}"></div>`).join('')}
-                        ${list.length > n ? `<div style="flex: 1; background: rgba(255,255,255,.07)"></div>` : ''}</div></div>
+                    <div class="relative rounded-md overflow-hidden" style="height: 24px">
+                        ${(() => { let at = 0; return top.map(t => { const left = at; at += P(t.debt);   // each trove from where the previous one ends, as wide as its share
+                            return `<div data-dckey="${esc(t.key)}" class="absolute top-0 bottom-0 cursor-pointer hover:brightness-125" style="left: ${left}%; width: max(calc(${P(t.debt)}% - 2px), 1px); background: ${col(t)}" data-tip="${esc(`${short(t.id)} · ${t.b.name} · ${compact(t.debt)} BOLD · ${fmt(P(t.debt), 1)}%`)}"></div>`; }).join('')
+                            + (list.length > n ? `<div class="absolute top-0 bottom-0" style="left: ${at}%; right: 0; background: rgba(255,255,255,.07)"></div>` : ''); })()}</div></div>
                 <div class="flex flex-wrap gap-x-5 gap-y-1 mt-2.5 text-[12px]" style="color: var(--ink-2)">
                     <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: rgba(57,135,229,.8)"></span>In a batch</span>
                     <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background: #9ea6ae"></span>Self-managed</span>
@@ -4923,7 +4924,7 @@
             if (!bm) return;
             $('btCard').classList.replace('hidden', 'grid');
             $('btInfo').innerHTML = infoTip('Liquity splits each redemption across the branches by the debt their Stability Pool does not cover. A branch whose pool covers all its debt takes no part, until no debt is left uncovered on any branch: then each redemption is split by debt.', 'Branch trends').replace('class="info-tip"', 'class="info-tip below"');
-            $('btAsOf').innerText = `2-hour steps · to ${dateTime(bm.end * 1000)}`;
+            $('btAsOf').innerText = `${btRange === '90d' ? '8-hour' : '2-hour'} steps · to ${dateTime(bm.end * 1000)}`;
             $('btSub').innerText = BT_SUB[btView];
             $('btView').innerHTML = BT_VIEWS.map(([k, l]) => `<button class="seg ${k === btView ? 'seg-active' : ''}" data-btview="${k}" aria-pressed="${k === btView}">${l}</button>`).join('');
             $('btRange').innerHTML = BT_RANGES.map(([k, l]) => `<button class="seg ${k === btRange ? 'seg-active' : ''}" data-btrange="${k}" aria-pressed="${k === btRange}">${l}</button>`).join('');
