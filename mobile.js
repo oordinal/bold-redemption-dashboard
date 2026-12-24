@@ -178,10 +178,13 @@ function mobileData({ reds, troves, bm, status, hits, flows, debtAt, sp }) {
     // in %: minimum per trove (MCR), critical for the branch (CCR: operations that lower it are restricted), shutdown (SCR)
     for (const b of troves.branches) br[b.name] = { debt: Math.round(b.debt), sp: Math.round(b.spDeposits), tcr: b.debt ? R(b.coll * b.oraclePrice / b.debt * 100, 2) : null,
         mcr: R(b.mcr * 100, 2), ccr: R(b.ccr * 100, 2), scr: R(b.scr * 100, 2) };
-    const unb = Object.fromEntries(Object.entries(br).map(([k, v]) => [k, Math.max(v.debt - v.sp, 0)]));
-    const tu = Object.values(unb).reduce((a, v) => a + v, 0), td = Object.values(br).reduce((a, v) => a + v.debt, 0);
+    // each branch's share of the next redemption: by debt not covered by its pool, by debt when no branch has any; a branch below its
+    // shutdown ratio is left out (as Liquity, and the pages)
+    const ok = v => v.tcr != null && v.tcr >= v.scr;
+    const unb = Object.fromEntries(Object.entries(br).map(([k, v]) => [k, ok(v) ? Math.max(v.debt - v.sp, 0) : 0]));
+    const tu = Object.values(unb).reduce((a, v) => a + v, 0), td = Object.values(br).reduce((a, v) => a + (ok(v) ? v.debt : 0), 0);
     for (const [k, v] of Object.entries(br)) {
-        v.share = R((tu ? unb[k] / tu : v.debt / td) * 100, 1);
+        v.share = !ok(v) ? 0 : R((tu ? unb[k] / tu : v.debt / td) * 100, 1);
         const ps = bm.branches[k].samples, last = ps[ps.length - 1];
         v.avgRate = last[3];
         // pool yield over the last 7 and 30 days, as on the desktop card: BOLD minted to the pool and the change in what is not yet

@@ -1,7 +1,7 @@
 // Shared by the bot (api/telegram.js: /status, /safe) and the summaries (alerts.js: runDigests): a trove's place in the
 // redemption queue, its colour band, collateral ratio and liquidation price, and the lowest rate that stays in the green.
 // Same rules as the alerts and the page: redemption order (the branch's zombie trove first, then the lowest rate), the branch's
-// share of a redemption (debt not covered by the Stability Pool), and the typical and busiest week of the last 180 days.
+// share of a redemption (debt not covered by the Stability Pool), and the average and busiest week of the last 180 days.
 // Pure functions on a trove snapshot (troves.json). No dependencies; the underscore keeps Vercel from serving it as an endpoint.
 const SITE = process.env.SITE_URL || 'https://www.boldbot.io';
 const MIN_RATE = 0.5;                       // Liquity V2's lowest interest rate (%)
@@ -29,19 +29,29 @@ const FOOTER = '\n\n<i>ℹ️ Alerts arrive up to about 15 minutes after a chang
 const troveUrl = t => `${SITE}/troves?trove=${encodeURIComponent(t.b.name)}:${t.id}`;
 const linkLine = t => `<a href="${troveUrl(t)}">Open this trove on boldbot.io →</a> 🤖👀`;
 const BAND = {
-    red: '🔴 within reach of a typical week of redemptions',
+    red: '🔴 within reach of an average week of redemptions',
     amber: '🟠 within reach of a week as busy as the busiest of the last 180 days',
     green: '🟢 beyond the busiest week of the last 180 days'
 };
 const dot = b => BAND[b] ? BAND[b].split(' ')[0] : '';
 
 // ---------------------------------------------------------------- The queue model
-// weeks: { typical, busiest } BOLD redeemed in a typical (mean) and the busiest 7-day window of the last 180 days
+// weeks: { typical, busiest } BOLD redeemed in an average (mean) and the busiest 7-day window of the last 180 days
 function model(snap, weeks = snap.weeks) {
     const branches = snap.branches.map(b => ({ ...b, unbacked: Math.max(b.debt - b.spDeposits, 0) }));
-    const totalUnbacked = branches.reduce((a, b) => a + b.unbacked, 0), totalDebt = branches.reduce((a, b) => a + b.debt, 0);
-    // Liquity splits a redemption by the debt not covered by the Stability Pool; by total debt if every branch is covered
-    branches.forEach(b => { b.share = totalUnbacked ? b.unbacked / totalUnbacked : totalDebt ? b.debt / totalDebt : 0; });
+    // Liquity splits each redemption by debt not covered by the Stability Pools (branches below their shutdown ratio left out), at
+    // most all of it in one call; once no branch has any, by debt. Each split keeps the shares constant while it lasts, so dist(F):
+    // the BOLD redeemed across all branches before this branch has redeemed F; reach(X): what X redeemed across all branches takes
+    // from this branch (as on the pages)
+    branches.forEach(b => { b.redeemable = b.debt > 0 && b.coll * b.oraclePrice / b.debt >= b.scr; b.unb = b.redeemable ? b.unbacked : 0; b.rest = b.redeemable ? b.debt - b.unb : 0; });
+    const U = branches.reduce((a, b) => a + b.unb, 0), P = branches.reduce((a, b) => a + b.rest, 0);
+    branches.forEach(b => {
+        b.share = U ? b.unb / U : P ? b.rest / P : 0;      // of the next redemption
+        b.shareAfter = P ? b.rest / P : 0;                // once no debt is left uncovered
+        b.allUnb = U;
+        b.dist = F => !b.redeemable ? Infinity : b.unb > 0 && F <= b.unb ? F * U / b.unb : b.rest > 0 ? U + (F - b.unb) * P / b.rest : Infinity;
+        b.reach = X => !b.redeemable ? 0 : X <= U ? X * b.unb / U : Math.min(b.unb + (X - U) * b.rest / P, b.debt);
+    });
     const managers = new Map(snap.managers.map(m => [`${m.branch}:${m.address}`, m]));
     const troves = new Map(snap.troves.map(t => [`${t.branch}:${t.id}`, { ...t, key: `${t.branch}:${t.id}`, b: branches[t.branch],
         mgr: t.batchManager ? managers.get(`${t.branch}:${t.batchManager}`) || null : null }]));
@@ -56,19 +66,19 @@ function model(snap, weeks = snap.weeks) {
     return { snap, branches, troves, managers, weeks: weeks && weeks.typical ? weeks : null };
 }
 
-// The colour band of a trove: debt in front over the branch's share of a redemption, against the typical and busiest week
+// The colour band of a trove: the BOLD redeemed across all branches before it is reached (dist), against the average and busiest week
 function band(m, t) {
     if (!m.weeks || t.front == null) return null;
-    const system = t.b.share > 0 ? t.front / t.b.share : Infinity;
+    const system = t.b.dist(t.front);
     return !isFinite(system) || system > m.weeks.busiest ? 'green' : system > m.weeks.typical ? 'amber' : 'red';
 }
 
 // The lowest rate at which a trove would have more debt in front than the busiest week needs, on branch b. Troves in
-// `exclude` (the trove itself, or its whole batch) are left out. Returns { any } when the branch takes no redemptions,
+// `exclude` (the trove itself, or its whole batch) are left out. Returns { any } when the branch is left out of redemptions (below its shutdown ratio),
 // { none } when even the last place is within reach, otherwise { rate, need, front, counted } (counted: the troves in front)
 function lowestGreen(m, b, exclude = new Set()) {
-    if (!(b.share > 0)) return { any: true };
-    const need = m.weeks.busiest * b.share;
+    if (!b.redeemable) return { any: true };
+    const need = b.reach(m.weeks.busiest);
     let front = b.zombie && !exclude.has(b.zombie.id) ? b.zombie.debt : 0, last = null;
     const counted = b.zombie && !exclude.has(b.zombie.id) ? [b.zombie] : [];
     for (const t of b.sorted) {
@@ -140,7 +150,7 @@ function pack(head, blocks, tail, limit = 3800, footer = FOOTER) {
     out.push(cur + (tail ? `\n\n${tail}` : '') + footer);
     return out;
 }
-const weeksLine = m => m.weeks ? `a typical week ${compact(m.weeks.typical)}, the busiest of the last 180 days ${compact(m.weeks.busiest)}` : '';
+const weeksLine = m => m.weeks ? `an average week ${compact(m.weeks.typical)}, the busiest of the last 180 days ${compact(m.weeks.busiest)}` : '';
 const SAFE_HINT = '/safe shows the lowest rate to stay in the green.';
 
 // /status: the troves and deposits in keys (in that order); deps: depositors.json, when deposits are among them
@@ -158,11 +168,12 @@ function safeMessages(snap, keys) {
     if (!m.weeks) return [`${head}\n\nNot available yet: the redemption history is being prepared. Try again in about 10 minutes.${FOOTER}`];
     const branchLines = m.branches.map(b => {
         const s = branchSafe(m, b), name = `<b>${esc(b.name)}:</b>`;
-        if (s.any) return `${name} any rate\nthe Stability Pool covers the branch: it takes no redemptions now`;
+        if (s.any) return `${name} any rate\nthe branch is below its shutdown ratio: Liquity leaves it out of redemptions`;
         if (s.none) return `${name} no rate\neven the last place in the queue is within reach of the busiest week (${compact(s.need)} BOLD)`;
-        let line = `${name} <b>${pct(s.rate)}</b>\nneeds ${compact(s.need)} BOLD in front (the branch takes ${(b.share * 100).toFixed(0)}% of each redemption)`;
+        let line = `${name} <b>${pct(s.rate)}</b>\nneeds ${compact(s.need)} BOLD in front (the branch takes ${(b.share * 100).toFixed(0)}% of each redemption now`
+            + (m.weeks.busiest > b.allUnb && b.allUnb > 0 ? `, ${(b.shareAfter * 100).toFixed(0)}% once the ${compact(b.allUnb)} BOLD of debt the pools do not cover is gone)` : ')');
         const c = s.concentration;
-        if (c) line += `\n⚠️ ${(c.share * 100).toFixed(0)}% of that protection sits in ${plural(c.n, 'trove')} at ${c.lo === c.hi ? pct(c.lo) : `${c.lo.toFixed(2)}–${pct(c.hi)}`}. `
+        if (c) line += `\n⚠️ ${(c.share * 100).toFixed(0)}% of that protection sits in ${plural(c.n, 'trove')} at ${c.lo.toFixed(2) === c.hi.toFixed(2) ? pct(c.lo) : `${c.lo.toFixed(2)}–${pct(c.hi)}`}. `
             + (c.without.rate ? `Without them, ${pct(c.without.rate)} would be needed.` : c.without.any ? '' : 'Without them, no rate would be enough.');
         return line;
     });

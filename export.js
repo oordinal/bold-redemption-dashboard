@@ -95,7 +95,7 @@ async function main() {
     write('addresses.json', queries.addresses());
     const troves = queries.troves();
     if (troves) {
-        // the typical and busiest week of redemptions at the snapshot, so the bot's /status and /safe use the alerts' figures
+        // the average and busiest week of redemptions at the snapshot, so the bot's /status and /safe use the alerts' figures
         const w = weekVolumes(troves.ts * 1000);
         troves.weeks = { typical: w.weekVol, busiest: w.maxWeek };
         write('troves.json', troves);

@@ -509,7 +509,7 @@
                         <span class="mono text-[11px]" style="color: var(--muted)">snapshot after every update</span>
                     </div>
                     <h2 class="text-xl md:text-2xl font-semibold mt-2">Where does your trove stand?</h2>
-                    <p class="text-sm mt-2 leading-relaxed" style="color: var(--ink-2)">Its place in the redemption queue, the debt in front of it and how far a typical week and the busiest week of redemptions would reach. Follow any trove on Telegram: an alert when it is redeemed, or when the queue in front of it changes.</p>
+                    <p class="text-sm mt-2 leading-relaxed" style="color: var(--ink-2)">Its place in the redemption queue, the debt in front of it and how far an average week and the busiest week of redemptions would reach. Follow any trove on Telegram: an alert when it is redeemed, or when the queue in front of it changes.</p>
                     <div id="lpFindBy" class="inline-flex self-start gap-1 p-1 rounded-lg mt-5" style="background: rgba(255,255,255,.03)" role="group" aria-label="Find by"></div>
                     <form id="lpTvForm" class="lp-field flex items-center gap-2 p-1.5 pl-4 mt-3">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted); flex: none" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -599,7 +599,7 @@
                     <span class="lp-icon lp-icon-plain" style="color: var(--good)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/><path d="M9.5 6H20M9.5 12H20M9.5 18H16"/></svg></span>
                     <div class="kicker mt-5" style="color: var(--good)">Troves</div>
                     <h3 class="text-lg font-semibold mt-1">The redemption queue</h3>
-                    <p class="text-sm mt-2 leading-relaxed" style="color: var(--ink-2)">Every active trove in redemption order: debt in front, typical and busiest redemption week, batches ahead and borrowing record.</p>
+                    <p class="text-sm mt-2 leading-relaxed" style="color: var(--ink-2)">Every active trove in redemption order: debt in front, average and busiest redemption week, batches ahead and borrowing record.</p>
                     <span class="lp-go inline-flex items-center gap-2 mt-auto pt-5 text-sm font-semibold" style="color: var(--good)">Explore <span>→</span></span>
                 </a>
                 <a href="/methodology" data-nav="how" class="card no-rule lp-door lp-violet p-6 flex flex-col">
@@ -1351,7 +1351,7 @@
                     <div class="rounded-xl p-4" style="background: rgba(57,135,229,.06); border: 1px solid rgba(57,135,229,.2)">
                         <div class="mono text-xs" style="color: #8bb8f0">REDEMPTION QUEUE</div>
                         <div class="font-semibold mt-1">Debt in front and system-wide distance</div>
-                        <div class="text-xs mt-2 leading-relaxed space-y-2" style="color: var(--ink-2)"><p>A branch is redeemed in a fixed order: its most recent zombie trove first, then troves from the lowest interest rate up, as read from Liquity's MultiTroveGetter. Debt in front is the debt of every trove ahead in that order.</p><p>Each redemption is split across branches in proportion to their unbacked debt (debt minus Stability Pool deposits), or by total debt if every branch is fully covered. The system-wide distance divides debt in front by the branch's current share: the BOLD that would have to be redeemed across all branches first, if nothing changed. A typical week is the average 7-day redemption volume of the last 180 days, and the busiest week the largest. The schema above shows how the queue bar reads them, and what they do not account for.</p></div>
+                        <div class="text-xs mt-2 leading-relaxed space-y-2" style="color: var(--ink-2)"><p>A branch is redeemed in a fixed order: its most recent zombie trove first, then troves from the lowest interest rate up, as read from Liquity's MultiTroveGetter. Debt in front is the debt of every trove ahead in that order.</p><p>Each redemption is split across branches in proportion to their unbacked debt (debt minus Stability Pool deposits), at most all of it in one call; once no branch has any left, by total debt. Each split keeps the branches' shares constant while it lasts, so the system-wide distance is exact with the queue and the pools as they are now: debt in front divided by the branch's current share while uncovered debt remains, and beyond it the total uncovered debt plus the rest divided by the branch's share of the debt then left. The same two steps give how far a week of redemptions reaches on each branch. The average week is the mean 7-day redemption volume of the last 180 days, and the busiest week the largest. The schema above shows how the queue bar reads them, and what they do not account for.</p></div>
                     </div>
                     <div class="rounded-xl p-4" style="background: rgba(57,135,229,.06); border: 1px solid rgba(57,135,229,.2)">
                         <div class="mono text-xs" style="color: #8bb8f0">SAFER RATE AND BATCHES AHEAD</div>
@@ -1397,7 +1397,7 @@
                     <div class="rounded-xl p-4" style="background: rgba(57,135,229,.06); border: 1px solid rgba(57,135,229,.2)">
                         <div class="mono text-xs" style="color: #8bb8f0">IN FRONT NOW · SHARE OF THE DEBT</div>
                         <div class="font-semibold mt-1">Where the batch stands today</div>
-                        <div class="text-xs mt-2 leading-relaxed space-y-2" style="color: var(--ink-2)"><p>In front now: the BOLD that would have to be redeemed across all branches before the batch is reached, with today's queue, coloured as in the trove explorer (red: a typical week of redemptions would reach it; amber: only a week as busy as the busiest of the last 180 days; green: neither). Share of the debt: the batch's debt now, as a share of all BOLD debt and of its branch's debt. Debt in the batch: its debt over the last 90 days, after each of its events, with its rate changes on it (a yellow ▲ for a raise, a red ▲ for an early raise, a green ▼ for a cut).</p><p>Above the table, one bar splits the debt now (of all branches, or of the branch selected) between the batches and the troves not in a batch: the five largest batches in their own colour, which they keep on every branch, and the others together.</p></div>
+                        <div class="text-xs mt-2 leading-relaxed space-y-2" style="color: var(--ink-2)"><p>In front now: the BOLD that would have to be redeemed across all branches before the batch is reached, with today's queue, coloured as in the trove explorer (red: an average week of redemptions would reach it; amber: only a week as busy as the busiest of the last 180 days; green: neither). Share of the debt: the batch's debt now, as a share of all BOLD debt and of its branch's debt. Debt in the batch: its debt over the last 90 days, after each of its events, with its rate changes on it (a yellow ▲ for a raise, a red ▲ for an early raise, a green ▼ for a cut).</p><p>Above the table, one bar splits the debt now (of all branches, or of the branch selected) between the batches and the troves not in a batch: the five largest batches in their own colour, which they keep on every branch, and the others together.</p></div>
                     </div>
                     <div class="rounded-xl p-4 md:col-span-2" style="background: rgba(57,135,229,.06); border: 1px solid rgba(57,135,229,.2)">
                         <div class="mono text-xs" style="color: #8bb8f0">RAISES ABOVE OTHER BATCHES</div>
@@ -3540,8 +3540,8 @@
         }
 
         // A trove's queue bar as on the Troves tab, with illustrative figures (in thousands of BOLD): one branch's troves in redemption
-        // order, a trove with 1.6M in front, the branch taking 40% of each redemption, a typical week of 2.5M and a busiest week of 6M
-        // across all branches. Play builds it up step by step: debt in front, the branch's share, how far a typical and the busiest
+        // order, a trove with 1.6M in front, the branch taking 40% of each redemption, an average week of 2.5M and a busiest week of 6M
+        // across all branches. Play builds it up step by step: debt in front, the branch's share, how far an average and the busiest
         // week reach on this branch; without playing, the finished picture shows
         const QUEUE_DEMO = {
             troves: [['single', 120], ['batch', 450], ['single', 80], ['single', 60], ['batch', 600], ['batch', 290], ['self', 300],
@@ -3572,7 +3572,7 @@
             const steps = [
                 ['Debt in front.', `The branch's troves in redemption order: its most recent zombie trove first, then from the lowest interest rate up, each block as wide as its debt. Everything ahead of the trove, ${k(front)} BOLD here, is redeemed before it.`],
                 ['Branch share.', `Each redemption is split across the three branches in proportion to their debt not covered by their Stability Pool, and this branch takes ${Math.round(share * 100)}% now. Reaching the trove therefore takes about ${k(front)} ÷ ${Math.round(share * 100)}% = ${k(front / share)} BOLD redeemed across all branches: the system-wide distance.`],
-                [`<span style="color: ${TW}">▼</span> TW, typical week.`, `The average 7-day redemption volume of the last 180 days, ${k(typical)} BOLD here, of which ${k(typical * share)} falls on this branch. It stops short of the trove; troves it reaches are marked red.`],
+                [`<span style="color: ${TW}">▼</span> AW, average week.`, `The average 7-day redemption volume of the last 180 days, ${k(typical)} BOLD here, of which ${k(typical * share)} falls on this branch. It stops short of the trove; troves it reaches are marked red.`],
                 [`<span style="color: ${BW}">▲</span> BW, busiest week.`, `The largest 7-day redemption volume of the last 180 days, ${k(busiest)} BOLD here, ${k(busiest * share)} on this branch. It reaches past the trove, which is therefore marked amber; troves beyond it are green.`]
             ];
             return `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] mb-2" style="color: var(--ink-2)">
@@ -3582,7 +3582,7 @@
                     <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="legend-swatch" style="background: repeating-linear-gradient(135deg, rgba(7,9,13,.7) 0 2px, rgba(255,255,255,.35) 2px 4px)"></span>redeemed</span>
                 </div>
                 <div class="relative" style="height: 68px">
-                    ${tri(pT, 0, '▼', TW, from(3))}${label(pT, 0, 'right', `TW ${k(typical * share)}`, from(3))}
+                    ${tri(pT, 0, '▼', TW, from(3))}${label(pT, 0, 'right', `AW ${k(typical * share)}`, from(3))}
                     ${vline(pT, 12, 46, TW, 3)}
                     <div class="absolute inset-x-0 rounded overflow-hidden" style="top: 16px; height: 22px; background: rgba(255,255,255,.04)">${segHtml}
                         <div class="absolute inset-y-0 left-0" data-q-wave style="width: ${pB}%; background: repeating-linear-gradient(135deg, rgba(7,9,13,.62) 0 3px, rgba(7,9,13,.12) 3px 7px); box-shadow: inset -2px 0 0 rgba(240,239,236,.85); z-index: 1"></div>
@@ -3603,9 +3603,9 @@
                 <ol class="grid md:grid-cols-2 gap-x-6 gap-y-3 mt-5 text-xs leading-relaxed" style="color: var(--ink-2)">
                     ${steps.map(([title, body], i) => `<li data-q-step="${i + 1}" class="flex gap-2.5"><span class="mono" style="color: var(--muted)">${i + 1}</span><span><b class="text-white">${title}</b> ${body}</span></li>`).join('')}
                 </ol>
-                <p class="text-xs mt-4 leading-relaxed" style="color: var(--muted)">All with the queue and the branch split as they are at the snapshot. Rate changes, above all by batch managers, and new troves move the queue. Troves that borrow again after every redemption can also absorb all redemptions at the front for long periods, so TW and BW show how far a wave of redemptions would reach, not when the trove would be redeemed.</p>`;
+                <p class="text-xs mt-4 leading-relaxed" style="color: var(--muted)">All with the queue and the branch split as they are at the snapshot. Rate changes, above all by batch managers, and new troves move the queue. Troves that borrow again after every redemption can also absorb all redemptions at the front for long periods, so AW and BW show how far a wave of redemptions would reach, not when the trove would be redeemed.</p>`;
         }
-        // Shows the queue schema up to step n (0: the bar alone … 4: everything); the redemption wave runs to TW at step 3, to BW at 4
+        // Shows the queue schema up to step n (0: the bar alone … 4: everything); the redemption wave runs to AW at step 3, to BW at 4
         function queueStep(n) {
             const root = $('diagramQueue');
             root.querySelectorAll('[data-q-from]').forEach(e => { e.style.opacity = n >= +e.dataset.qFrom ? 1 : 0; });
@@ -3912,8 +3912,19 @@
         function buildTroveModel(snap, hits, drawdowns, ops) {
             const branches = snap.branches.map(b => ({ ...b, unbacked: Math.max(b.debt - b.spDeposits, 0), tcr: b.debt ? b.coll * b.oraclePrice / b.debt : null }));
             const totalUnbacked = branches.reduce((a, b) => a + b.unbacked, 0), totalDebt = branches.reduce((a, b) => a + b.debt, 0);
-            // Liquity splits a redemption by unbacked debt; by total debt if every branch is fully covered
-            branches.forEach(b => { b.share = totalUnbacked ? b.unbacked / totalUnbacked : totalDebt ? b.debt / totalDebt : 0; });
+            // Liquity splits each redemption by debt not covered by the Stability Pools (branches below their shutdown ratio left out),
+            // at most all of it in one call; once no branch has any, by debt. Each split keeps the shares constant while it lasts, so
+            // dist(F): the BOLD redeemed across all branches before this branch has redeemed F; reach(X): what X redeemed across all
+            // branches takes from this branch
+            branches.forEach(b => { b.redeemable = b.tcr != null && b.tcr >= b.scr; b.unb = b.redeemable ? b.unbacked : 0; b.rest = b.redeemable ? b.debt - b.unb : 0; });
+            const U = branches.reduce((a, b) => a + b.unb, 0), P = branches.reduce((a, b) => a + b.rest, 0);
+            branches.forEach(b => {
+                b.share = U ? b.unb / U : P ? b.rest / P : 0;          // of the next redemption
+                b.shareAfter = P ? b.rest / P : 0;                    // once no debt is left uncovered
+                b.allUnb = U;
+                b.dist = F => !b.redeemable ? Infinity : b.unb > 0 && F <= b.unb ? F * U / b.unb : b.rest > 0 ? U + (F - b.unb) * P / b.rest : Infinity;
+                b.reach = X => !b.redeemable ? 0 : X <= U ? X * b.unb / U : Math.min(b.unb + (X - U) * b.rest / P, b.debt);
+            });
             const managers = new Map(snap.managers.map(m => [`${m.branch}:${m.address}`, m]));
             const troves = snap.troves.map(t => ({ ...t, key: `${t.branch}:${t.id}`, b: branches[t.branch],
                 mgr: t.batchManager ? managers.get(`${t.branch}:${t.batchManager}`) || null : null }));
@@ -3932,7 +3943,7 @@
             }
             for (const t of troves) {
                 if (t.front == null) t.front = null;
-                t.system = t.front == null ? null : t.b.share > 0 ? t.front / t.b.share : Infinity;
+                t.system = t.front == null ? null : t.b.dist(t.front);
                 t.cr = t.debt > 0 ? t.coll * t.b.oraclePrice / t.debt : null;
                 t.collUsd = t.coll * (t.b.marketPrice ?? t.b.oraclePrice);
                 t.liqPrice = t.coll > 0 && t.debt > 0 ? t.debt * t.b.mcr / t.coll : null;
@@ -3969,7 +3980,7 @@
             return { snap, branches, troves, managers, byTrove, byManager, drawdowns, ops: !!ops, weekVol: null, maxWeek: null, last7: null };
         }
 
-        // Typical 7-day system-wide redemption volume over the 180 days before the snapshot, from the dashboard's redemption data
+        // Average 7-day system-wide redemption volume over the 180 days before the snapshot, from the dashboard's redemption data
         // (loaded separately, so computed when the tab renders). Every redemption counts, exploits included (allRows): they redeemed
         // troves like any other, and the Telegram bot computes the same weeks from the database
         function tvWeekVolumes() {
@@ -4009,7 +4020,7 @@
             const txt = texts[texts.length - 1], w = txt.length * 6.1 + 2;
             return { txt, side: null, lo: at - p / 100 * w, hi: at - p / 100 * w + w };
         }
-        // The TW and BW lines on whole screen pixels: at a fractional position the screen splits each 1 px dark border
+        // The AW and BW lines on whole screen pixels: at a fractional position the screen splits each 1 px dark border
         // unevenly, so one side looks like a gap
         function tvSnapLines() {
             const dpr = devicePixelRatio || 1;
@@ -4061,7 +4072,7 @@
             if (m.mgr) while (m.segs[ownEnd + 1]?.kind === 'batch' && m.segs[ownEnd + 1].manager === m.mgr) { ownEnd++; pos[ownEnd] = acc; acc += m.segs[ownEnd].debt; }
             m.segs.forEach((g, i) => { if (isMoved(g, i)) { pos[i] = acc; acc += g.debt; } });
             m.segs.forEach((g, i) => { if (i > ownEnd) pos[i] = g.x0; });
-            const ink = TV_BANDS[exposureBand(m.share > 0 ? front / m.share : Infinity) || 'green'].ink;
+            const ink = TV_BANDS[exposureBand(m.dist(front)) || 'green'].ink;
             const today = new Map(area._today.els.map(o => [o.el, o]));
             for (const el of area.querySelectorAll('[data-seg]')) {
                 const i = Number(el.dataset.seg), g = m.segs[i], self = g.kind === 'self', behind = g.behind || isMoved(g, i);
@@ -4095,17 +4106,17 @@
                 <button class="px-2 py-0.5 rounded text-[11px] font-medium hover:brightness-125 transition" style="background: rgba(57,135,229,.35); color: #fff" data-tvsim-reset>Reset</button>`;
             tag.classList.remove('invisible');
         }
-        // How exposed a trove is, from its system-wide distance: reached by a typical week of redemptions (red), only by a week as
+        // How exposed a trove is, from its system-wide distance: reached by an average week of redemptions (red), only by a week as
         // busy as the busiest of the last 180 days (amber), or by neither (green)
         const TV_BANDS = {
-            red: { label: 'within a typical week', bg: 'rgba(251,113,133,.08)', border: 'rgba(251,113,133,.45)', ink: 'var(--bad)' },
+            red: { label: 'within an average week', bg: 'rgba(251,113,133,.08)', border: 'rgba(251,113,133,.45)', ink: 'var(--bad)' },
             amber: { label: 'within a busy week', bg: 'rgba(250,178,25,.07)', border: 'rgba(250,178,25,.45)', ink: 'var(--warn)' },
             green: { label: 'beyond the busiest week', bg: 'rgba(52,211,153,.07)', border: 'rgba(52,211,153,.4)', ink: 'var(--good)' }
         };
         const exposureBand = dist => dist == null || !tv.weekVol ? null : !isFinite(dist) || dist > tv.maxWeek ? 'green' : dist > tv.weekVol ? 'amber' : 'red';
         const crClass = t => t.cr == null ? '' : t.cr < t.b.mcr + 0.1 ? 'bad' : t.cr < t.b.mcr + 0.3 ? 'text-[color:var(--warn)]' : '';
         const tvDist = v => v == null ? '–' : !isFinite(v) ? '∞' : compact(v);
-        const weeksOf = v => v == null || !tv.weekVol ? '' : !isFinite(v) ? 'not reachable now' : `${fmt(v / tv.weekVol, 1)}× a typical week`;
+        const weeksOf = v => v == null || !tv.weekVol ? '' : !isFinite(v) ? 'not reachable now' : `${fmt(v / tv.weekVol, 1)}× an average week`;
         const pctOf = (v, d = 1) => v == null ? '–' : `${fmt(v * 100, d)}%`;
         const tvAddr = (a, label) => a ? `<a class="hover:underline decoration-dotted underline-offset-4" style="color: #8bb8f0" target="_blank" rel="noopener" href="https://etherscan.io/address/${esc(a)}" title="${esc(a)}">${esc(label || short(a))}</a>` : '–';
         const daysAgo = ts => ts ? `${dateTime(ts * 1000)} · ${ago(ts * 1000)}` : '–';
@@ -4730,7 +4741,7 @@
                 ['ETH price', usd(s.ethUsd, 0), 'Uniswap ETH/USDC'],
                 ['BOLD price', s.boldUsd == null ? '–' : `$${s.boldUsd.toFixed(4)}`, regime],
                 ['Redemption fee now', `${fmt(s.redemptionRate, 3)}%`, 'rises with each redemption'],
-                ['Redeemed, last 7 days', tv.last7 != null ? `${compact(tv.last7)} BOLD` : '–', tv.weekVol != null ? `typical week ${compact(tv.weekVol)} (180 days)` : '']
+                ['Redeemed, last 7 days', tv.last7 != null ? `${compact(tv.last7)} BOLD` : '–', tv.weekVol != null ? `average week ${compact(tv.weekVol)} (180 days)` : '']
             ];
             // Trove counts: active (in the sorted lists), zombie, the change in active troves over about 30 days, median size
             const active = tv.troves.filter(t => t.status === 1), zombies = tv.troves.filter(t => t.status === 4);
@@ -4850,12 +4861,12 @@
         function fairQueue(b) {
             const ts = tv?.troves.filter(t => t.status === 1 && t.front != null && t.b.name === b.branch && (t.batchManager || '').toLowerCase() === b.manager.toLowerCase()) || [];
             if (!ts.length) return null;
-            if (tv.weekVol == null) tvWeekVolumes();   // the typical and busiest week, once the redemptions are in
+            if (tv.weekVol == null) tvWeekVolumes();   // the average and busiest week, once the redemptions are in
             const first = ts.reduce((a, t) => t.front < a.front ? t : a), band = !isFinite(first.system) ? 'green' : exposureBand(first.system);
             return { system: first.system, front: first.front, band, covered: !isFinite(first.system) };
         }
-        const fairQueueText = q => !q ? '–' : q.covered ? 'covered' : q.front === 0 ? 'first in line' : compact(q.system);
-        const fairQueueSub = q => !q ? 'no troves' : q.covered ? 'the pool covers the branch' : TV_BANDS[q.band]?.label || 'across all branches';
+        const fairQueueText = q => !q ? '–' : q.covered ? 'left out' : q.front === 0 ? 'first in line' : compact(q.system);
+        const fairQueueSub = q => !q ? 'no troves' : q.covered ? 'branch below its shutdown ratio' : TV_BANDS[q.band]?.label || 'across all branches';
         const fairQueueDot = q => `<span class="w-2 h-2 rounded-full" style="background: ${TV_BANDS[q.band]?.ink || 'var(--muted)'}"></span>`;
         // a share of the debt as a labelled horizontal bar: the label and the share, the bar (a sliver at least, so a small share still shows),
         // the amounts under it
@@ -4872,13 +4883,13 @@
         const fairFlags = f => [f.short ? `<span class="fair-flag" data-tip="This batch registered ${fmt(f.days, 0)} days ago: its figures cover that time, annualised where they are rates">${fmt(f.days, 0)} days</span>` : '',
             f.small ? '<span class="fair-flag" data-tip="Under 50K BOLD of average debt over the period: a few troves or one redemption move its figures a lot">small</span>' : ''].join('');
         let bmSort = 'real';
-        const QUEUE_TIP = 'BOLD that would have to be redeemed across all branches before this batch is reached (its first trove in the queue), with today\'s queue. Red: a typical week of redemptions would reach it; amber: only a week as busy as the busiest of the last 180 days; green: neither. Its other troves sit behind it.';
+        const QUEUE_TIP = 'BOLD that would have to be redeemed across all branches before this batch is reached (its first trove in the queue), with today\'s queue. Red: an average week of redemptions would reach it; amber: only a week as busy as the busiest of the last 180 days; green: neither. Its other troves sit behind it.';
         const BM_COLS = [['Manager'], ['Debt', 'Debt and troves in the batch now', true],
             ['Rate now', 'Interest rate now and the yearly management fee', true],
             ['Rate with fees · 90d', 'What a trove that stayed in the batch for the last 90 days (or since the batch registered) paid, as a yearly rate: interest, management fee and rate-change fees. Below it, the difference from the other troves on its branch (the same parts, their debt-weighted median). Redemptions fall only on the troves redeemed: see the last two columns.', true],
             ['Rate-change fees · 90d', 'Upfront fees from the manager\'s rate changes within 7 days of the previous one, as extra interest a year on the batch\'s average debt. Already part of the rate with fees. Below it, how many early changes.', true],
             ['Redeemed · 90d', 'BOLD redeemed from the batch\'s troves as a share of its average debt, and the same share for its whole branch. Redeemed debt can be borrowed again and redeemed again, so over 90 days a branch can have more redeemed than its average debt (above 100%).', true],
-            ['In front now', 'BOLD that would have to be redeemed across all branches before this batch is reached (its first trove in the queue), with today\'s queue. Red: a typical week of redemptions would reach it; amber: only a week as busy as the busiest of the last 180 days; green: neither. Its other troves sit behind it.', true]];
+            ['In front now', 'BOLD that would have to be redeemed across all branches before this batch is reached (its first trove in the queue), with today\'s queue. Red: an average week of redemptions would reach it; amber: only a week as busy as the busiest of the last 180 days; green: neither. Its other troves sit behind it.', true]];
         const BM_LINK = '<a href="/methodology#batch-managers" data-nav="how" data-anchor="batch-managers" class="how-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 1 4 17Z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 0 20 17Z"/></svg>How managers are compared</a>';
         const bmName = m => m.strategy ? `${m.operator} · ${m.strategy}` : m.operator;
 
@@ -4911,7 +4922,7 @@
         function renderBranchTrends() {
             if (!bm) return;
             $('btCard').classList.replace('hidden', 'grid');
-            $('btInfo').innerHTML = infoTip('Liquity splits each redemption across the branches by the debt their Stability Pool does not cover. A branch whose pool covers all its debt takes no part.', 'Branch trends').replace('class="info-tip"', 'class="info-tip below"');
+            $('btInfo').innerHTML = infoTip('Liquity splits each redemption across the branches by the debt their Stability Pool does not cover. A branch whose pool covers all its debt takes no part, until no debt is left uncovered on any branch: then each redemption is split by debt.', 'Branch trends').replace('class="info-tip"', 'class="info-tip below"');
             $('btAsOf').innerText = `2-hour steps · to ${dateTime(bm.end * 1000)}`;
             $('btSub').innerText = BT_SUB[btView];
             $('btView').innerHTML = BT_VIEWS.map(([k, l]) => `<button class="seg ${k === btView ? 'seg-active' : ''}" data-btview="${k}" aria-pressed="${k === btView}">${l}</button>`).join('');
@@ -5128,7 +5139,7 @@
                     line(`Average of all ${b.branch} troves`, `${fmt(now(b.branch)[2], 2)}%`),
                     line('Average of all BOLD borrowers', `${fmt(allAvg, 2)}%`),
                     line('Troves · debt', b.debt >= 1 ? `${fmt(b.troves)} · <span class="whitespace-nowrap">${compact(b.debt)}${BOLD_ICO}</span>` : 'none'),
-                    (q => q ? line(`In front of this batch${infoTip(QUEUE_TIP, 'In front now')}`, `<span class="inline-flex items-center gap-1.5">${fairQueueDot(q)}${q.covered ? 'covered by the pool' : q.front === 0 ? 'first in line' : `${compact(q.system)}${BOLD_ICO}`}</span> ${muted(`· ${fairQueueSub(q)}`)}`) : '')(fairQueue(b))]),
+                    (q => q ? line(`In front of this batch${infoTip(QUEUE_TIP, 'In front now')}`, `<span class="inline-flex items-center gap-1.5">${fairQueueDot(q)}${q.covered ? 'left out of redemptions' : q.front === 0 ? 'first in line' : `${compact(q.system)}${BOLD_ICO}`}</span> ${muted(`· ${fairQueueSub(q)}`)}`) : '')(fairQueue(b))]),
                 group(f.short ? `Since it registered · ${fmt(f.days, 0)} days` : 'Last 90 days', [
                     line('Rate changes', `<b class="text-white">${fmt(f.changes)}</b> ${muted(`· ${fmt(f.early)} early`)}`),
                     line('Rate-change fees charged', f.upfrontBold >= 1 ? `<b class="text-white whitespace-nowrap">${compact(f.upfrontBold)}${BOLD_ICO}</b> ${muted(`· ${fmt(f.upfrontYear, 2)}% a year`)}` : 'none'),
@@ -5347,7 +5358,7 @@
             rows.sort((a, b) => { const x = val(a, tvSort.key), y = val(b, tvSort.key); return (x < y ? -1 : x > y ? 1 : 0) * tvSort.dir; });
             const colHint = { position: 'Place in its branch\'s redemption queue: 1 is redeemed first. Troves are redeemed from the lowest interest rate up; a zombie trove that a redemption left with some debt goes ahead of them until that debt is gone. Each branch has its own queue, so with several branches shown the same number appears once per branch. Other zombie troves are not in the queue (–).',
                 lev: 'Collateral value over the trove\'s equity (collateral value minus debt): the collateral ratio read the other way. It is a true leverage only if the borrowed BOLD bought more collateral, as with Liquity\'s leverage zapper; a borrower who spent the BOLD elsewhere shows the same figure.',
-                system: 'BOLD that would have to be redeemed across all three branches before this trove is reached: its debt in front divided by its branch\'s current share of each redemption (the branch cards above). It makes troves on different branches comparable. Shown as ∞ when the branch takes no part in redemptions now.' };
+                system: 'BOLD that would have to be redeemed across all three branches before this trove is reached, with the queue and the pools as they are now. Liquity splits each redemption by the debt the Stability Pools do not cover (the branch cards show each branch\'s share now), and once none is left uncovered, by debt: beyond that point a branch\'s share changes, and the distance follows it. It makes troves on different branches comparable. Shown as ∞ when the branch is below its shutdown ratio and left out of redemptions.' };
             $('tvHead').innerHTML = TV_COLS.map(([k, label, right]) => `<th class="px-3 py-2.5 font-medium ${right ? 'text-right' : ''}"><span class="inline-flex items-center ${right ? 'justify-end' : ''}">
                 <button class="sort-btn ${tvSort.key === k ? 'active' : ''}" data-tvsort="${k}">${label}${tvSort.key === k ? (tvSort.dir > 0 ? ' ▲' : ' ▼') : ''}</button>${colHint[k] ? infoTip(colHint[k], label) : ''}</span></th>`).join('');
             $('tvCount').innerText = `${fmt(rows.length)} of ${fmt(tv.troves.length)} troves`;
@@ -5773,24 +5784,32 @@
                     <div class="kicker flex items-center">${label}${hint ? infoTip(hint, label) : ''}</div>
                     <div class="mono text-[20px] font-semibold tracking-tight text-white mt-1">${value}</div>
                     <div class="text-[12px] mt-0.5" style="color: var(--muted)">${sub}</div></div>`;
-                const bandHint = 'The colour shows whether a week of redemptions could reach this trove, with the queue and the branch split as they are now: red if a typical week would (the average 7-day redemption volume of the last 180 days, '
+                const bandHint = 'The colour shows whether a week of redemptions could reach this trove, with the queue and the branch split as they are now: red if an average week would (the average 7-day redemption volume of the last 180 days, '
                     + `${tv.weekVol ? compact(tv.weekVol) + ' BOLD' : '–'}), amber if only a week as busy as the busiest of the last 180 days would (${tv.maxWeek ? compact(tv.maxWeek) + ' BOLD' : '–'}), green if neither would. `
-                    + 'The queue changes over time, above all when batch managers reprice, so this is a picture of today, not a forecast. The typical and busiest week show how far a wave of redemptions would reach into the queue; they do not account for troves that borrow again after every redemption, which can absorb all redemptions at the front for long periods.';
+                    + 'The queue changes over time, above all when batch managers reprice, so this is a picture of today, not a forecast. The average and busiest week show how far a wave of redemptions would reach into the queue; they do not account for troves that borrow again after every redemption, which can absorb all redemptions at the front for long periods.';
+                // the split changes once no debt is left uncovered: said when this trove lies beyond that point
+                const after = isFinite(t.system) && t.system > b.allUnb && b.allUnb > 0
+                    ? ` Once the ${hl(`${compact(b.allUnb)} BOLD`)} of debt not covered by the Stability Pools has been redeemed, the ${esc(b.name)} branch takes ${hl(pctOf(b.shareAfter, 0))} of each redemption instead.` : '';
                 const verdict = !B ? '' : !isFinite(t.system)
-                    ? `The ${esc(b.name)} branch's Stability Pool covers its whole debt, so the branch takes no part in redemptions now: this trove cannot be reached until that changes.`
+                    ? `The ${esc(b.name)} branch is below its shutdown ratio, so Liquity leaves it out of redemptions: this trove cannot be reached while that lasts.`
+                    : b.share === 0 ? `The ${esc(b.name)} branch's Stability Pool covers its whole debt, so the branch takes no part in redemptions now. It would be reached only after the
+                       ${hl(`${compact(b.allUnb)} BOLD`)} of debt not covered on the other branches has been redeemed: about ${hl(`${compact(t.system)} BOLD`)} in total before this trove${weeks != null ? `, ${hl(`${fmt(weeks, 1)}×`)} an average week` : ''}: `
+                       + (band === 'red' ? `<b style="color: ${B.ink}">an average week of redemptions would reach it.</b>`
+                       : band === 'amber' ? `<b style="color: ${B.ink}">an average week would not reach it, but a week as busy as the busiest of the last 180 days would.</b>`
+                       : `<b style="color: ${B.ink}">even the busiest week of the last 180 days would not have reached it.</b>`)
                     : t.front === 0 ? `<b style="color: ${B.ink}">This trove is first in line: the next redemption that reaches the ${esc(b.name)} branch starts with it.</b>
                        The ${hl(esc(b.name))} branch takes ${hl(pctOf(b.share, 0))} of every redemption now.`
                     : `Liquity splits every redemption across its three branches, and the ${hl(esc(b.name))} branch takes ${hl(pctOf(b.share, 0))} of each one now. About ${hl(`${compact(t.system)} BOLD`)}
-                       would have to be redeemed in total before this trove is reached${weeks != null ? `, ${hl(`${fmt(weeks, 1)}×`)} a typical week` : ''}: `
-                       + (band === 'red' ? `<b style="color: ${B.ink}">a typical week of redemptions would reach it.</b>`
-                       : band === 'amber' ? `<b style="color: ${B.ink}">a typical week would not reach it, but a week as busy as the busiest of the last 180 days would.</b>`
-                       : `<b style="color: ${B.ink}">even the busiest week of the last 180 days would not have reached it.</b>`);
-                // Queue bar: the branch's debt in redemption order, with this trove and how far a typical and the busiest week of
-                // redemptions would reach on this branch (the system-wide weeks times the branch's share). Scaled to the farther of
+                       would have to be redeemed in total before this trove is reached${weeks != null ? `, ${hl(`${fmt(weeks, 1)}×`)} an average week` : ''}: `
+                       + (band === 'red' ? `<b style="color: ${B.ink}">an average week of redemptions would reach it.</b>`
+                       : band === 'amber' ? `<b style="color: ${B.ink}">an average week would not reach it, but a week as busy as the busiest of the last 180 days would.</b>`
+                       : `<b style="color: ${B.ink}">even the busiest week of the last 180 days would not have reached it.</b>`) + after;
+                // Queue bar: the branch's debt in redemption order, with this trove and how far an average and the busiest week of
+                // redemptions would reach on this branch (what each week takes from this branch, reach()). Scaled to the farther of
                 // the trove's end and the busiest week, so both are always in view; batches' consecutive troves are one block
                 let bar = '';
                 if (B && isFinite(t.system) && tv.weekVol) {
-                    const typ = tv.weekVol * b.share, busy = tv.maxWeek * b.share;
+                    const typ = b.reach(tv.weekVol), busy = b.reach(tv.maxWeek);
                     const D = Math.min(b.queueDebt, Math.max(t.front + t.debt, busy) * 1.12) || 1;
                     const X = v => Math.min(Math.max(v / D * 100, 0), 100);
                     const segs = []; let acc = 0, drawn = 0;
@@ -5827,7 +5846,7 @@
                         return `<div class="absolute inset-y-0" data-seg="${i}"${g.kind === 'batch' ? ` data-mgr="${esc(g.manager)}"` : ''} style="left: ${Math.min(X(g.x0), 100 - w)}%; width: ${w}%; background: ${fill(g)}${divider}${g.kind === 'self' ? '; z-index: 1' : ''}" data-tip="${esc(tip(g) + hint)}"${go}></div>`;
                     }).join('');
                     const zone = (a, z, key, text) => z > a ? `<div class="absolute inset-y-0" style="left: ${a}%; width: ${z - a}%; background: ${TV_BANDS[key].ink}; opacity: .85" data-tip="${esc(text)}"></div>` : '';
-                    // Markers: typical week ▼ above the bar, busiest week ▲ under it, this trove ▲ under it in its band colour. Each
+                    // Markers: average week ▼ above the bar, busiest week ▲ under it, this trove ▲ under it in its band colour. Each
                     // triangle sits exactly at its point; its text goes on whichever side fits (estimated from the bar's width), in a
                     // shorter form if needed, or as a last resort shifted by its own position so it stays inside the bar
                     const place = (p, texts) => tvPlace(barW, p, texts);
@@ -5835,27 +5854,27 @@
                         <div class="absolute text-[10px] leading-none mono whitespace-nowrap" data-mark-text="${kind}" style="top: ${m.side ? top + 2 : top + 15}px; color: ${textColor}; ${m.side === 'right' ? `left: calc(${p}% + 10px)` : m.side === 'left' ? `right: calc(${100 - p}% + 10px)` : `left: ${p}%; transform: translateX(-${p}%)`}">${m.txt}</div>`;
                     // 2 px lines with a thin dark outline, so they stand out on the grey and blue blocks and on the panel alike
                     const vline = (p, top, bottom, color, kind) => `<div class="absolute" data-line="${kind}" data-p="${p}" style="left: calc(${p}% - 1px); width: 2px; top: ${top}px; height: ${bottom - top}px; background: ${color}; box-shadow: 0 0 0 1px rgba(7,9,13,.75); z-index: 2"></div>`;
-                    const TW = 'var(--bad)', BW = 'var(--warn)';   // each marker in the colour of the zone that ends at it: red ends at TW, amber at BW
+                    const TW = 'var(--bad)', BW = 'var(--warn)';   // each marker in the colour of the zone that ends at it: red ends at AW, amber at BW
                     const selfW = Math.max(X(t.front + t.debt) - X(t.front), 0.8), selfMid = Math.min(X(t.front), 100 - selfW) + selfW / 2;   // the middle of the drawn block (at least 0.8% wide, inside the bar)
                     const pT = X(typ), pB = X(busy);
                     const mSelf = place(selfMid, [`this trove · ${t.front === 0 ? 'first in line' : `${compact(t.front)} in front`}`, t.front === 0 ? 'first in line' : `${compact(t.front)} in front`]);
                     const busyTexts = [`BW ${compact(busy)}${busy > b.queueDebt ? ' (whole branch)' : ''}`, `BW ${compact(busy)}`];
-                    const mTyp = place(pT, [`TW ${compact(typ)}`]), mBusy = place(pB, busyTexts);
-                    // layout (px): typical marker 0, bar 16–38, strip 42–46, first row under it 50; the busiest marker drops a row
+                    const mTyp = place(pT, [`AW ${compact(typ)}`]), mBusy = place(pB, busyTexts);
+                    // layout (px): average-week marker 0, bar 16–38, strip 42–46, first row under it 50; the busiest marker drops a row
                     // when it would run into the trove's marker (its line then stops under the strip, so it does not cross that row)
                     const R1 = 50, selfRows = mSelf.side ? 1 : 2, clash = mBusy.lo < mSelf.hi + 8 && mSelf.lo < mBusy.hi + 8;
                     const busyTop = clash ? R1 + 16 * selfRows : R1, height = Math.max(R1 + 16 * selfRows, busyTop + (mBusy.side ? 16 : 30));
                     const rest = b.queue.length - drawn, dot = c => `<span class="legend-swatch" style="background: ${c}"></span>`;
                     tvBars.set(t.key, { segs: segs.map(g => ({ kind: g.kind, manager: g.manager, x0: g.x0, debt: g.debt, behind: g.behind })),
-                        D, pB, busyTexts, front: t.front, debt: t.debt, share: b.share, mgr: t.batchManager || null });
+                        D, pB, busyTexts, front: t.front, debt: t.debt, share: b.share, dist: b.dist, mgr: t.batchManager || null });
                     bar = `<div class="pt-12 pb-4">
                         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-2">
-                            <div class="kicker flex items-center">${esc(b.name)} branch queue${infoTip(`Every trove of the ${b.name} branch in redemption order, the next in line on the left; the width of each block is its debt. Blue blocks are batches, steel-grey blocks single troves (small ones next to each other are grouped), dimmer once behind this trove. ▼ TW and ▲ BW mark how far a typical week and the busiest week of the last 180 days of redemptions would reach on this branch, with its current share of ${pctOf(b.share, 0)} of every redemption. The strip under the bar uses the colours of the tiles above. The bar zooms to each trove: it runs to a little beyond this trove or the busiest week, whichever is farther, so its scale differs from trove to trove. TW and BW show how far a wave of redemptions would reach; they do not account for troves that borrow again after every redemption, which can absorb all redemptions at the front for long periods.`, 'Branch queue')}</div>
+                            <div class="kicker flex items-center">${esc(b.name)} branch queue${infoTip(`Every trove of the ${b.name} branch in redemption order, the next in line on the left; the width of each block is its debt. Blue blocks are batches, steel-grey blocks single troves (small ones next to each other are grouped), dimmer once behind this trove. ▼ AW and ▲ BW mark how far an average week and the busiest week of the last 180 days of redemptions would reach on this branch, with its current share of ${pctOf(b.share, 0)} of every redemption. The strip under the bar uses the colours of the tiles above. The bar zooms to each trove: it runs to a little beyond this trove or the busiest week, whichever is farther, so its scale differs from trove to trove. AW and BW show how far a wave of redemptions would reach; they do not account for troves that borrow again after every redemption, which can absorb all redemptions at the front for long periods.`, 'Branch queue')}</div>
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]" style="color: var(--ink-2)">
                                 <span class="inline-flex items-center gap-1.5 whitespace-nowrap">${dot('rgba(57,135,229,.75)')}batch</span>
                                 <span class="inline-flex items-center gap-1.5 whitespace-nowrap">${dot('#9ea6ae')}single troves</span>
                                 <span class="inline-flex items-center gap-1.5 whitespace-nowrap" data-legend-self>${dot(B.ink)}this trove</span>
-                                <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="text-[12px] leading-none" style="color: ${TW}">▼</span>TW · typical week on ${esc(b.name)}</span>
+                                <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="text-[12px] leading-none" style="color: ${TW}">▼</span>AW · average week on ${esc(b.name)}</span>
                                 <span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="text-[12px] leading-none" style="color: ${BW}">▲</span>BW · busiest week on ${esc(b.name)}</span>
                             </div>
                         </div>
@@ -5864,7 +5883,7 @@
                             ${vline(pT, 12, 46, TW, 'typ')}
                             <div class="absolute inset-x-0 rounded overflow-hidden" style="top: 16px; height: 22px; background: rgba(255,255,255,.04)">${segHtml}</div>
                             <div class="absolute inset-x-0 rounded-full overflow-hidden" style="top: 42px; height: 4px">
-                                ${zone(0, pT, 'red', 'Reached by a typical week of redemptions')}${zone(pT, pB, 'amber', 'Reached only by a week as busy as the busiest of the last 180 days')}${zone(pB, 100, 'green', 'Beyond the busiest week of the last 180 days')}
+                                ${zone(0, pT, 'red', 'Reached by an average week of redemptions')}${zone(pT, pB, 'amber', 'Reached only by a week as busy as the busiest of the last 180 days')}${zone(pB, 100, 'green', 'Beyond the busiest week of the last 180 days')}
                             </div>
                             ${vline(pB, 16, clash ? 48 : busyTop, BW, 'busy')}
                             ${marker(pB, busyTop, '▲', mBusy, BW, 'busy', 'var(--ink-2)')}
@@ -5924,10 +5943,10 @@
                         <p class="mt-1.5">Trove <b class="text-white mono">${fmt(k + 1)}</b> of ${fmt(members.length)} in its batch (${compact(members.reduce((a, x) => a + x.debt, 0))} BOLD at ${fmt(t.rate, 2)}%),
                         with ${compact(before)} BOLD of the batch ahead of it (${pctOf(before / (members.reduce((a, x) => a + x.debt, 0) || 1), 1)}).</p>${k >= 0 ? batchBar(members, k) : ''}</div>`;
                 }
-                // Next safe steps: the rate that would move the trove past a typical week, then past the busiest week, then to the top
+                // Next safe steps: the rate that would move the trove past an average week, then past the busiest week, then to the top
                 let steps = '';
                 if (!t.mgr && isFinite(t.system) && tv.weekVol) {
-                    const goals = [['amber', 'Past a typical week', tv.weekVol * b.share], ['green', 'Past the busiest week', tv.maxWeek * b.share]];
+                    const goals = [['amber', 'Past an average week', b.reach(tv.weekVol)], ['green', 'Past the busiest week', b.reach(tv.maxWeek)]];
                     const ladder = rateLadder(t, goals.map(g => g[2]));
                     const rows = goals.map(([bandKey, label, target]) => {
                         const r = ladder.find(x => !x.last && Math.abs(x.target - target) < 1e-6);
@@ -6427,16 +6446,16 @@
 
         // ---- Trove card: one card for the examples and the search results
         const LP_BAND_TEXT = {
-            red: 'A typical week of redemptions would reach this trove.',
-            amber: 'A typical week of redemptions would not reach this trove; a week as busy as the busiest of the last 180 days would.',
+            red: 'An average week of redemptions would reach this trove.',
+            amber: 'An average week of redemptions would not reach this trove; a week as busy as the busiest of the last 180 days would.',
             green: 'Even the busiest week of the last 180 days would not have reached this trove.',
-            covered: 'This branch\'s Stability Pool covers its whole debt, so redemptions do not reach this trove for now.'
+            covered: 'This branch is below its shutdown ratio, so Liquity leaves it out of redemptions for now.'
         };
         const lpBandOf = t => !isFinite(t.system) ? 'covered' : exposureBand(t.system);
         // the phone's colour card (place in the queue and rate; debt in front and system-wide; debt, collateral, LTV)
         const lpOrdinal = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return s[(v - 20) % 10] || s[v] || s[0]; };
-        const LP_BANDS = { red: ['Within a typical week', 'var(--bad)', 'rgba(251,113,133,.09)'], amber: ['Within the busiest week', 'var(--warn)', 'rgba(250,178,25,.09)'],
-            green: ['Beyond the busiest week', 'var(--good)', 'rgba(52,211,153,.07)'], covered: ['The branch\'s Stability Pool covers its debt', 'var(--good)', 'rgba(52,211,153,.07)'] };
+        const LP_BANDS = { red: ['Within an average week', 'var(--bad)', 'rgba(251,113,133,.09)'], amber: ['Within the busiest week', 'var(--warn)', 'rgba(250,178,25,.09)'],
+            green: ['Beyond the busiest week', 'var(--good)', 'rgba(52,211,153,.07)'], covered: ['The branch is left out of redemptions', 'var(--good)', 'rgba(52,211,153,.07)'] };
         function lpCardHtml(t, example) {
             const B = LP_BANDS[lpBandOf(t)] || LP_BANDS.green, sys = isFinite(t.system), weeks = sys && tv.weekVol ? t.system / tv.weekVol : null;
             const acc = (t.accruedInterest || 0) + (t.accruedBatchFee || 0);
@@ -6456,7 +6475,7 @@
                 <div class="text-[13px] font-semibold mt-3 flex items-center gap-1.5" style="color: ${B[1]}"><span class="w-2 h-2 rounded-full" style="background: ${B[1]}"></span>${B[0]}${t.front === 0 ? ' · first in line' : ''}</div>
                 <div class="grid grid-cols-2 gap-6 mt-4 pt-4" style="${rule}">
                     <div>${L('Debt in front')}<div class="text-[22px] font-semibold mono mt-1"><span data-k="front">${compact(t.front)}</span></div>${sub(`on ${esc(t.b.name)}`)}</div>
-                    <div>${L('System-wide')}<div class="text-[22px] font-semibold mono mt-1">${sys ? compact(t.system) : '–'}</div>${sub(sys ? `across all branches${weeks != null && t.front > 0 ? ` · ${weeks < .1 ? 'under 0.1' : fmt(weeks, 1)}× a typical week` : ''}` : 'the branch takes no part in redemptions now')}</div>
+                    <div>${L('System-wide')}<div class="text-[22px] font-semibold mono mt-1">${sys ? compact(t.system) : '–'}</div>${sub(sys ? `across all branches${weeks != null && t.front > 0 ? ` · ${weeks < .1 ? 'under 0.1' : fmt(weeks, 1)}× an average week` : ''}` : 'the branch is below its shutdown ratio')}</div>
                 </div>
                 <div class="flex justify-between gap-4 mt-4 pt-4" style="${rule}">
                     <div>${L('Debt')}<div class="text-[18px] font-semibold mono mt-1">${compact(t.debt)}</div>${sub(acc >= .5 ? `+${fmt(acc, 0)} accrued` : 'BOLD')}</div>
@@ -6541,7 +6560,7 @@
             if (hits.length) ex.hidden = true;
             res.querySelectorAll('.lp-tcard').forEach(c => lpFill(c, tv.troves.find(t => t.key === c.dataset.key)));
         }
-        // The examples: one active trove per band at random (typical week, busy week, beyond), never one first in line (nothing in
+        // The examples: one active trove per band at random (average week, busy week, beyond), never one first in line (nothing in
         // front would make an empty example), shown one after another as if
         // searched (the ID typed into the empty field's placeholder). They stop when the visitor uses the field and resume once it
         // is empty and left; only while the card is in view
@@ -6640,11 +6659,11 @@
         const LP_L = id => `<span class="tg-link">${id}</span>`, LP_OPEN = '<br><br><span class="tg-link">Open this trove on boldbot.io →</span> 🤖👀';
         const LP_CHAT = [
             { who: 'bot', t: '09:42', html: `<b>A batch moved above your trove</b><br>Trove ${LP_L('0x4c1e…9a7b')} · WETH · 4.10%<br>• Batch 0x2b9f…71c0 (1.04m BOLD) changed its rate 3.80% → 4.60%<br>As a result, the debt in front of this trove changed from 2.66m to <b>1.62m BOLD</b>. The trove is now 37 of 83 in the redemption queue of the WETH branch.<br>Status: 🟠 within reach of a week as busy as the busiest of the last 180 days (was 🟢)${LP_OPEN}` },
-            { who: 'bot', t: '11:05', html: `<b>Your batch manager changed the rate</b><br>Trove ${LP_L('0x91f0…0c21')} · wstETH · 2.60% · batch 0x7d2e…c90a<br>The manager changed the rate: 2.10% → <b>2.60%</b> (+ 0.30% fee). Cost per year for your trove: 2.32k → <b>2.81k BOLD</b>.<br>Your trove: 4 of 9 in the batch, with 310.5k BOLD of the batch ahead of it (38.2%).<br>The debt in front of this trove is <b>410k BOLD</b>. The trove is now 12 of 50 in the redemption queue of the wstETH branch.<br>Status: 🔴 within reach of a typical week of redemptions${LP_OPEN}` },
+            { who: 'bot', t: '11:05', html: `<b>Your batch manager changed the rate</b><br>Trove ${LP_L('0x91f0…0c21')} · wstETH · 2.60% · batch 0x7d2e…c90a<br>The manager changed the rate: 2.10% → <b>2.60%</b> (+ 0.30% fee). Cost per year for your trove: 2.32k → <b>2.81k BOLD</b>.<br>Your trove: 4 of 9 in the batch, with 310.5k BOLD of the batch ahead of it (38.2%).<br>The debt in front of this trove is <b>410k BOLD</b>. The trove is now 12 of 50 in the redemption queue of the wstETH branch.<br>Status: 🔴 within reach of an average week of redemptions${LP_OPEN}` },
             { who: 'me', t: '11:16', html: '/digest' },
             { who: 'bot', t: '11:16', html: '📬 <b>Summary of the troves you follow</b><br>How often would you like to receive it?<br>Now: off', keys: ['Daily', 'Weekly', 'Monthly'], press: 'Weekly' },
             { who: 'bot', t: '11:16', html: '✅ You will receive a summary every Monday at 08:00 UTC.<br>To change the frequency of the summary or stop it completely, call /digest.' },
-            { who: 'bot', t: 'Mon 08:00', html: `📬 <b>Weekly summary</b> · 9 Nov – 16 Nov 2026<br><br><b>1. 0x4c1e…9a7b · WETH · 4.10% · self-managed</b><br>🟠 within reach of a week as busy as the busiest of the last 180 days (was 🟢)<br>Queue: 37 of 83 · <b>1.62m BOLD</b> in front (was 2.66m)<br>This week: no redemptions on this trove<br>Debt 412,300 BOLD · collateral ratio 196%<br>Liquidation below $1,260 per WETH (now $2,250, −44%)<br><span class="tg-link">Open this trove on boldbot.io →</span> 🤖👀<br><br>Redemptions this week: 1.38m BOLD (a typical week 1.03m, the busiest of the last 180 days 8.08m)<br>/safe shows the lowest rate to stay in the green.` },
+            { who: 'bot', t: 'Mon 08:00', html: `📬 <b>Weekly summary</b> · 9 Nov – 16 Nov 2026<br><br><b>1. 0x4c1e…9a7b · WETH · 4.10% · self-managed</b><br>🟠 within reach of a week as busy as the busiest of the last 180 days (was 🟢)<br>Queue: 37 of 83 · <b>1.62m BOLD</b> in front (was 2.66m)<br>This week: no redemptions on this trove<br>Debt 412,300 BOLD · collateral ratio 196%<br>Liquidation below $1,260 per WETH (now $2,250, −44%)<br><span class="tg-link">Open this trove on boldbot.io →</span> 🤖👀<br><br>Redemptions this week: 1.38m BOLD (an average week 1.03m, the busiest of the last 180 days 8.08m)<br>/safe shows the lowest rate to stay in the green.` },
             { who: 'me', t: '08:12', html: '/safe' },
             { who: 'bot', t: '08:12', html: `🛡 <b>Lowest rate to stay in the green</b> · 16 Nov 2026, 08:12 UTC<br><br><b>WETH:</b> <b>4.85%</b><br>needs 1.9m BOLD in front (the branch takes 24% of each redemption)<br><br><b>wstETH:</b> <b>2.40%</b><br>needs 6.18m BOLD in front (the branch takes 77% of each redemption)<br><br><b>rETH:</b> any rate<br>the Stability Pool covers the branch: it takes no redemptions now<br><br><b>Your troves</b><br><br><b>1. 0x4c1e…9a7b · WETH · 4.10%</b> 🟠<br>A rate of 4.85% would keep this trove in the green, at about $3,092 a year more on 412,300 BOLD.${LP_OPEN}<br><br>Be smart: changing a rate within 7 days of the last change costs an upfront fee (7 days of average interest). Think it through, and remember this is not financial advice or a suggestion to take any action.` }
         ];

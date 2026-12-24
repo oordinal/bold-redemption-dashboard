@@ -5,7 +5,7 @@
 //     it moved its rate above the trove's (the trove moves forward)
 //   - trove in a batch: redemptions hit troves of the batch; and/or the batch manager changed the rate
 //   - the trove closed or became a zombie: a last message, and the subscription ends
-// The queue figures follow the page's own rules (debt in front, system-wide distance, typical and busiest week).
+// The queue figures follow the page's own rules (debt in front, system-wide distance, average and busiest week).
 // Storage (Upstash, REST): watched = set of trove keys "<branch index>:<id>"; watchers:<key> = set of chat ids;
 // subs:<chat> = set of trove keys; state:<key> = JSON of the last reported state.
 // Summaries (runDigests): digests = chats that chose one (/digest); digest:<chat> = { freq, since }; dstate:<chat> = the
@@ -51,14 +51,14 @@ const dollars = v => `$${Math.round(Math.abs(v)).toLocaleString('en-US')}`;
 const amount = v => Number(v.toFixed(3)).toLocaleString('en-US', { maximumFractionDigits: 3 });
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const BAND = {
-    red: '🔴 within reach of a typical week of redemptions',
+    red: '🔴 within reach of an average week of redemptions',
     amber: '🟠 within reach of a week as busy as the busiest of the last 180 days',
     green: '🟢 beyond the busiest week of the last 180 days'
 };
-const bandText = b => b ? BAND[b] : 'no redemption share on this branch now';
+const bandText = b => b ? BAND[b] : 'colour band not available yet';   // as the bot (no week volumes yet)
 
 // ---------------------------------------------------------------- The queue model (the page's rules)
-// Typical and busiest week: the mean and the largest of every 7-day window of the 180 days before the snapshot
+// Average and busiest week: the mean and the largest of every 7-day window of the 180 days before the snapshot
 const weekRows = db.prepare('SELECT timestamp, amount FROM redemptions WHERE timestamp > ? AND timestamp <= ?');
 function weekVolumes(endMs) {
     const start = endMs - 180 * DAY, daily = new Array(180).fill(0);
@@ -70,9 +70,19 @@ function weekVolumes(endMs) {
 
 function buildModel(snap) {
     const branches = snap.branches.map(b => ({ ...b, unbacked: Math.max(b.debt - b.spDeposits, 0) }));
-    const totalUnbacked = branches.reduce((a, b) => a + b.unbacked, 0), totalDebt = branches.reduce((a, b) => a + b.debt, 0);
-    // Liquity splits a redemption by debt not covered by the Stability Pool; by total debt if every branch is covered
-    branches.forEach(b => { b.share = totalUnbacked ? b.unbacked / totalUnbacked : totalDebt ? b.debt / totalDebt : 0; });
+    // Liquity splits each redemption by debt not covered by the Stability Pools (branches below their shutdown ratio left out), at
+    // most all of it in one call; once no branch has any, by debt. Each split keeps the shares constant while it lasts, so dist(F):
+    // the BOLD redeemed across all branches before this branch has redeemed F; reach(X): what X redeemed across all branches takes
+    // from this branch (as on the pages)
+    branches.forEach(b => { b.redeemable = b.debt > 0 && b.coll * b.oraclePrice / b.debt >= b.scr; b.unb = b.redeemable ? b.unbacked : 0; b.rest = b.redeemable ? b.debt - b.unb : 0; });
+    const U = branches.reduce((a, b) => a + b.unb, 0), P = branches.reduce((a, b) => a + b.rest, 0);
+    branches.forEach(b => {
+        b.share = U ? b.unb / U : P ? b.rest / P : 0;      // of the next redemption
+        b.shareAfter = P ? b.rest / P : 0;                // once no debt is left uncovered
+        b.allUnb = U;
+        b.dist = F => !b.redeemable ? Infinity : b.unb > 0 && F <= b.unb ? F * U / b.unb : b.rest > 0 ? U + (F - b.unb) * P / b.rest : Infinity;
+        b.reach = X => !b.redeemable ? 0 : X <= U ? X * b.unb / U : Math.min(b.unb + (X - U) * b.rest / P, b.debt);
+    });
     const managers = new Map(snap.managers.map(m => [`${m.branch}:${m.address}`, m]));
     const troves = new Map(snap.troves.map(t => [`${t.branch}:${t.id}`, { ...t, key: `${t.branch}:${t.id}`, b: branches[t.branch],
         mgr: t.batchManager ? managers.get(`${t.branch}:${t.batchManager}`) || null : null }]));
@@ -94,7 +104,7 @@ const bandOf = (model, system) => system == null || !model.weekVol ? null
 function troveView(model, key) {
     const t = model.troves.get(key);
     if (!t) return { key, gone: true };
-    const b = t.b, system = t.front == null ? null : b.share > 0 ? t.front / b.share : Infinity;
+    const b = t.b, system = t.front == null ? null : b.dist(t.front);
     const ahead = new Map();
     for (const x of b.queue.slice(0, (t.position || 1) - 1)) if (x.batchManager && x.batchManager !== t.batchManager) {
         const g = ahead.get(x.batchManager) || { troves: 0, debt: 0 };
