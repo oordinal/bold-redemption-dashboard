@@ -1,0 +1,7 @@
+/* boldbot.io look: the dark header of the site, the wordmark as the logo */
+.md-header, .md-tabs { background-color: #0b0f16; }
+.md-header__button.md-logo { padding: 0.2rem 0.4rem; margin-right: 0.2rem; }
+.md-header__button.md-logo img { height: 1.6rem; width: auto; }
+.md-header__title { margin-left: 0.6rem; }
+/* figures: a little air, rounded like the site's cards */
+.md-typeset img { border-radius: 6px; }

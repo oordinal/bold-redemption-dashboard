@@ -1,0 +1,129 @@
+site_name: Data and documentation
+site_description: The data behind boldbot.io, the Liquity V2 redemption tracker and trove explorer, and how every figure is made from it.
+site_url: https://docs.boldbot.io/
+copyright: Data under CC BY 4.0 · code under the MIT licence · boldbot.io
+
+theme:
+  name: material
+  logo: assets/boldbot-logo.svg
+  favicon: assets/favicon.png
+  palette:
+    - scheme: slate
+      primary: blue
+      accent: light blue
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - scheme: default
+      primary: blue
+      accent: blue
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css
+
+hooks:
+  - tools/code_links.py
+
+extra:
+  code_repo: https://github.com/oordinal/bold-redemption-dashboard
+  code_path: ..
+
+markdown_extensions:
+  - admonition
+  - def_list
+  - tables
+  - attr_list
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - md_in_html
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - 1. Getting the data:
+      - Downloading the data: getting-started/download.md
+      - Formats: getting-started/formats.md
+      - Querying the data: getting-started/querying.md
+      - Releases and versions: getting-started/versions.md
+  - 2. Concepts:
+      - Liquity V2 in brief: concepts/liquity-v2.md
+      - Glossary: concepts/glossary.md
+  - 3. Methodology:
+      - methodology/index.md
+      - Redemptions, step by step: methodology/redemptions.md
+      - "Profit: measured and attributed": methodology/profit.md
+      - The redemption queue: methodology/queue.md
+      - From data to charts: methodology/charts.md
+  - 4. Research:
+      - research/index.md
+      - The oracle lags the market: research/oracle-lag.md
+      - The two windows of an oracle update: research/oracle-windows.md
+      - Position in the block and MEV: research/block-position.md
+      - Bot strategies and competition: research/bot-strategies.md
+      - The BOLD price and competition above the peg: research/peg-competition.md
+      - Who gains and who pays: research/who-pays.md
+  - 5. Data pipeline:
+      - Data sources: pipeline/sources.md
+      - Schedule and freshness: pipeline/schedule.md
+      - Storage and publication: pipeline/storage.md
+      - Completeness and verification: pipeline/verification.md
+  - 6. The site, section by section:
+      - site/index.md
+      - Home page: site/home.md
+      - Redemptions:
+          - site/redemptions/index.md
+          - Headline figures: site/redemptions/headline-figures.md
+          - BOLD price before each redemption: site/redemptions/bold-price.md
+          - Bot leaderboard: site/redemptions/bot-leaderboard.md
+          - Chart range: site/redemptions/chart-range.md
+          - Weekly BOLD redeemed: site/redemptions/weekly-bold-redeemed.md
+          - Weekly net profit: site/redemptions/weekly-net-profit.md
+          - Weekly breakdown: site/redemptions/weekly-breakdown.md
+          - Edge and cost: site/redemptions/edge-and-cost.md
+          - BOLD sourcing: site/redemptions/bold-sourcing.md
+          - Flash financing: site/redemptions/flash-financing.md
+          - Weekly BOLD bought from the pools: site/redemptions/pool-volume.md
+          - Redemptions by pool: site/redemptions/redemptions-by-pool.md
+          - Batch-managed troves: site/redemptions/batch-managed-troves.md
+          - Operators: site/redemptions/operators.md
+          - Redemption feed: site/redemptions/redemption-feed.md
+      - Troves:
+          - site/troves/index.md
+          - Headline figures: site/troves/headline-figures.md
+          - Batch Manager monitor: site/troves/batch-manager-monitor.md
+          - Trove overview: site/troves/trove-overview.md
+          - A trove's detail: site/troves/trove-detail.md
+      - Branches:
+          - site/branches/index.md
+          - Branch cards: site/branches/branch-cards.md
+          - Branch trends: site/branches/branch-trends.md
+          - Stability Pools: site/branches/stability-pools.md
+          - Stability Pool deposits: site/branches/stability-pool-deposits.md
+          - Latest liquidations: site/branches/latest-liquidations.md
+          - Liquidation scenarios: site/branches/liquidation-scenarios.md
+          - Debt concentration: site/branches/debt-concentration.md
+          - BOLD debt and supply reduction: site/branches/debt-and-supply.md
+      - Real rate: site/real-rate/index.md
+      - Telegram alerts: site/alerts.md
+  - 7. The dataset:
+      - data/index.md
+      - Raw tables: data/raw-tables.md
+      - Curated views: data/curated-views.md
+  - 8. Reference queries: queries/index.md
+  - 9. Changelog: changelog.md
+  - 10. Licence: licence.md

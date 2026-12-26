@@ -4,3 +4,7 @@ database.sqlite*
 out/
 .DS_Store
 .vercel
+# the documentation's build output (documentation/docs/site/ is part of the documentation itself)
+/documentation/site/
+/documentation/.venv/
+__pycache__/
