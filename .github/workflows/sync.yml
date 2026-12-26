@@ -58,6 +58,9 @@ jobs:
           git config http.postBuffer 157286400
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Vercel must not deploy this branch: it only holds data (served through the /data rewrite), and a preview deployment
+          # every 10 minutes would use up the plan's 100 deployments a day and block the site's own deployments
+          printf '{ "git": { "deploymentEnabled": false } }\n' > vercel.json
           git add -A
           git commit -qm "Data snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data

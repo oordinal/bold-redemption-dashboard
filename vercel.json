@@ -4,6 +4,11 @@
   "installCommand": "echo 'static site, nothing to install'",
   "buildCommand": "echo 'static site, nothing to build'",
   "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)documentation'",
+  "git": {
+    "deploymentEnabled": {
+      "data": false
+    }
+  },
   "outputDirectory": "public",
   "rewrites": [
     {
