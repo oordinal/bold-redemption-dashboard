@@ -191,8 +191,10 @@ async function backfillEarlyMints(pools) {
 // deposited, cumulative, as Liquity shares it out: each step's BOLD over the deposits at its start ([time, index]; every 6 hours over the
 // last 30 days, daily before: any two points give the yield between them)
 const statRows = db.prepare('SELECT branch, timestamp, sp_deposits, pending_sp_yield, sp_minted FROM branch_samples WHERE timestamp >= ? ORDER BY branch, block');
+const latestSampleTime = db.prepare('SELECT MAX(timestamp) AS t FROM branch_samples');
 function poolStats() {
-    const rows = statRows.all(Date.now() - 200 * DAY), byBranch = new Map();
+    // 200 days back from the latest sample (the data time), so the figures depend only on the data, not on when the export runs
+    const rows = statRows.all((latestSampleTime.get().t ?? Date.now()) - 200 * DAY), byBranch = new Map();
     for (const r of rows) {
         if (!byBranch.has(r.branch)) byBranch.set(r.branch, new Map());
         const steps = byBranch.get(r.branch), k = Math.floor(r.timestamp / 7200e3), prev = steps.get(k);

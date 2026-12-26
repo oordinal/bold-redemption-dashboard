@@ -19,7 +19,9 @@ Every redemption since the launch, newest first, sortable by any column. Each ro
 | **Net profit** | what the redeemer kept |
 | **Margin** | net profit ÷ the cost of the BOLD (`amount × price`) |
 
-Profit figures are measured; `~` marks an estimate. Exploit redemptions are listed with an *exploit* tag and no profit figures.
+Profit figures are measured; `~` marks an estimate. Tags: *bot* next to a sender that redeems through a contract or has redeemed at
+least 3 times (as in the [Bot leaderboard](bot-leaderboard.md)); *distorted* next to the oracle gap of a redemption at distorted
+on-chain prices; *exploit* in place of the profit figures of an exploit's redemption.
 
 **An opened row** shows:
 

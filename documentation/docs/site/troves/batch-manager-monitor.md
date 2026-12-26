@@ -21,7 +21,7 @@ own colour, kept on every branch filter; the others are grouped.
 
 | Column | Definition |
 |---|---|
-| **Manager** | name (operator and strategy), branch; tags *N days* (registered less than 90 days ago), *small* (under 50K BOLD of average debt), *Frequent rate changes* |
+| **Manager** | name (operator and strategy), branch; tags *N days* (registered less than 85 days ago), *small* (under 50K BOLD of average debt), *Frequent rate changes* |
 | **Debt** | debt and troves in the batch now |
 | **Rate now** | the batch's interest rate and annual management fee |
 | **Rate with fees · 90d** | what a trove that stayed in the batch for the whole period paid, as a yearly rate; below it, the difference from the other troves on its branch |
@@ -43,7 +43,8 @@ early raise, ▼ green a cut), its share of all BOLD debt and of its branch's, a
 - **Real rate** (`realrate.json`): each batch's and each trove's interest, management fee and rate-change fees over 30, 90 and 180
   days.
 - **Trove snapshot**: troves, debt and the queue now.
-- **Names**: Liquity's list of known delegates; else the contract's verified name on Etherscan, or ENS.
+- **Names**: Liquity's list of known delegates (re-read daily); for the few managers it does not cover, a short table kept in the
+  site's code, with names looked up by hand on Etherscan or ENS.
 
 Published as `batch_managers.json` and `realrate.json`.
 
@@ -101,7 +102,7 @@ debt with markers at its rate changes.
   its cost of redemptions.
 - Borrowing and re-borrowing fees depend on each borrower and are left out.
 - The redemptions of the K3 Capital exploit are included: those troves were redeemed. Where a batch has them, a note explains.
-- Batches younger than 90 days and small batches are tagged: a few troves or one redemption move their figures a lot.
+- Batches younger than 85 days and small batches are tagged: a few troves or one redemption move their figures a lot.
 
 ## Code references
 

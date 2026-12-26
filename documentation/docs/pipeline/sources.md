@@ -14,7 +14,7 @@ public price feeds and two public naming sources. No figure comes from another a
 | **Chainlink ETH/USD** | the price at the previous block | Ethereum node | valuing the measured profit when no WETH redemption price is available |
 | **Coinbase and Bitstamp** | ETH-USD 1-minute candles | public REST APIs, no key | exchange price of ETH (oracle gap, costs of redemptions) |
 | **ENS** | primary names, checked forward and back | Ethereum node | names of redeemers and managers |
-| **Etherscan contract data** | contract creator and creation transaction, verified contract names | Etherscan API | grouping redeemers into operators, naming managers |
+| **Etherscan contract data** | contract creator and creation transaction | Etherscan API | grouping redeemers into operators |
 | **Liquity's list of known delegates** | batch manager names | `api.liquity.org` | naming batch managers |
 
 ## Ethereum
@@ -61,7 +61,7 @@ Etherscan's API (free tier) supplies the event logs that are read in bulk rather
 - BOLD `Transfer` events from the zero address to each Stability Pool (the pool's yield);
 - the swap events of the four BOLD/USDC pools, and Curve's liquidity events.
 
-It also supplies who created each redeemer contract, verified contract names, and, for the rare transaction Alchemy's index misses,
+It also supplies who created each redeemer contract and, for the rare transaction Alchemy's index misses,
 the internal ETH transfers.
 
 ## Exchanges
@@ -76,7 +76,8 @@ price is left empty and requested again at the next update; until then the figur
 - **ENS:** a redeemer's or manager's primary name, kept only if it resolves back to the same address.
 - **Liquity's list of known delegates** (`https://api.liquity.org/v2/known-delegates/ethereum.json`): batch manager names. Re-read
   daily; the last good copy is kept if it is unavailable.
-- **Etherscan:** a manager not on that list is named from its verified contract name.
+- **A short table kept in the site's code** names the few batch managers the list does not cover; those names were looked up by hand
+  (their contract names on Etherscan, or the ENS name of the account).
 
 ## What is not a source
 

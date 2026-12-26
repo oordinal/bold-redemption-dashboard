@@ -23,7 +23,7 @@ WHERE timestamp > (SELECT MAX(timestamp) FROM redemptions) - 30 * 86400000;
 ```
 
 !!! note
-    Periods on the site are counted back from the data time. In a release, use the data time in the `meta` table (`as_of`), as the
+    Periods on the site are counted back from the data time. In a release, use the data time in the `meta` table (key `as_of_ms`), as the
     reference queries do; the query above uses the last redemption instead, for brevity.
 
 ## DuckDB

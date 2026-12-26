@@ -39,12 +39,9 @@ share. Shares below 0.1% are written "<0.1%".
 
 ## Caveats
 
-- The ring includes redemptions at distorted prices, as the profit totals do. The Methodology's decomposition and the averages leave
-  them out, so their margin can differ.
-- On the phone, "From edge to net" sums the components over the redemptions at **normal** prices only, and says so ("summed over
-  the N redemptions at normal on-chain prices (of M)"). In a period that contains distorted redemptions the two pages therefore give
-  different totals: on 25 December 2026, over 90 days, $45,857 net on the desktop ring against $3,993 on the phone card, the
-  difference being the 25 distorted redemptions of 29 October 2026.
+- The ring includes redemptions at distorted prices, as the profit totals do, and says so in its note. The Methodology's
+  decomposition and the averages leave them out, so their margin can differ.
+- The phone's "From edge to net" sums the same redemptions, distorted ones included, so both pages give the same totals.
 
 ## Code references
 

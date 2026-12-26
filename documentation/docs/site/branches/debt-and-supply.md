@@ -59,9 +59,10 @@ wstETH, rETH) and the period (7D, 30D, 90D, 180D).
 
 ## Caveats
 
-- Interest and fees are derived as the remainder, so any gap in the recorded flows would show there. So far it has been positive
-  for every branch and period, as interest and fees must be. It includes upfront fees, which can be large in a period with many
-  early rate changes.
+- Interest and fees are derived as the remainder, so any gap in the recorded flows would show there. Checked on 26 December 2026
+  over 90 days: on every branch the remainder equals the interest accrued, the batch management fees and the upfront fees recorded in
+  the trove operations and batch events, within $100. On rETH, for example, 382K = 70K of interest + 3K of management fees + 309K of
+  upfront fees, almost all from batch managers' early rate changes.
 - Debt is not exactly BOLD in circulation: interest accrues as debt before it is minted, and some BOLD is held in the protocol.
 - The 180-day start uses samples read separately from 25 May 2026; it is left out if no sample exists that far back.
 

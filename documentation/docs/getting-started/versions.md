@@ -1,7 +1,7 @@
 # Releases and versions
 
-!!! info "Planned"
-    No release has been published yet. This page describes how releases will work.
+!!! info "First release: Friday 1 January 2027"
+    The release automation is in place; the first release is published on Friday 1 January 2027.
 
 Two things are versioned: the **data** (a new release every week) and the **schema** (the tables and columns, which change rarely).
 
@@ -32,16 +32,20 @@ version stays available.
 
 ## How a release is produced
 
-Releases are produced automatically, by the same kind of job that refreshes the site:
+Releases are produced automatically by a GitHub Actions workflow in the site's repository (`.github/workflows/release.yml`, with
+`release/build.py`):
 
-1. **Friday, at a fixed hour (UTC)**, an external scheduler starts a GitHub Actions workflow, with GitHub's own schedule as a backup
-   a few hours later. If that Friday's release already exists, the run stops, so a repeated start never publishes twice.
-2. The workflow takes the **database of the latest data update** from the site's data branch.
-3. It adds the curated views and the context tables (`meta`: the data time, block range and code commit; `incidents`).
-4. It exports every table and view as Parquet and CSV, compresses the database, and copies that week's trove and Stability Pool
-   snapshots.
-5. It runs the reference queries on the release and writes their results, the row counts and the SHA-256 of every file into
-   `MANIFEST.json`.
+1. **Every Friday at 06:00 UTC**, an external scheduler starts the workflow; GitHub's own schedule starts it again at 09:15 UTC as a
+   backup. It publishes only on a Friday, and only if that date's release does not exist yet, so a repeated start never publishes
+   twice. Started on any other day, it builds the files as a test and keeps them for 7 days without publishing.
+2. It takes the **database of the latest data update** (`database.sqlite` on the `data` branch).
+3. It adds the context tables (`meta`, `incidents`) and the curated views, built from the site's own query of the figures shown for
+   each redemption.
+4. It runs the reference queries and **checks the release against the site**: net and gross profit, gas, builder payments, the
+   average discount, oracle gap and fee, and the profit breakdown must equal what the site's code computes on the same data. If a check
+   fails, or the data is more than 24 hours old, nothing is published.
+5. It exports every table and view as Parquet and CSV, compresses the database, adds the snapshots, and writes `MANIFEST.json` with the
+   row counts, the query results, the checks and the SHA-256 of every file.
 6. It creates the GitHub release, named by the date, and attaches the files.
 
 ## Storage over time

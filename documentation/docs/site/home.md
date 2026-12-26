@@ -25,7 +25,7 @@ It uses no data of its own: everything comes from the redemption history and the
 | **Active troves** | as on the Troves tab, per branch |
 | **Last redemption** | time since the latest redemption |
 | **BOLD redeemed · 7 days** | with redemptions and senders (exploit included) |
-| **Bots' net profit · 7 days** | with the average margin (exploit left out) |
+| **Bots' net profit · 7 days** | with the average margin, measured where possible (exploit left out) |
 | **Avg. BOLD discount · 7 days** | BOLD-weighted, distorted and exploit left out |
 | **Avg. oracle gap · 7 days** | BOLD-weighted, distorted and exploit left out |
 
@@ -33,8 +33,8 @@ It uses no data of its own: everything comes from the redemption history and the
 
 - **Where does your trove stand?**: before a search, three active troves picked at random on every visit, one per colour band; a
   search by owner address, trove ID, debt or collateral.
-- **Latest redemptions**: the ten most recent, with their net profit (exploit redemptions tagged), and BOLD redeemed per week over
-  26 weeks.
+- **Latest redemptions**: the ten most recent, with their net profit (exploit redemptions tagged), and **BOLD redeemed per 7 days**
+  over the last **180 days**.
 - **Follow any trove with Boldbot**: what the Telegram alerts send. The messages shown are examples; their troves and figures are made
   up.
 
@@ -74,7 +74,7 @@ each hour). The bands were set on the hours before 1 May 2026 and checked on the
 **7-day figures:** the [Redemptions tab's definitions](redemptions/headline-figures.md#transformations) over the 7 days up to the data
 time.
 
-**Weekly volume:** 26 periods of 7 days ending at the data time (not calendar weeks).
+**BOLD redeemed per 7 days:** 26 periods of 7 days ending at the data time (182 days, labelled 180 days), not calendar weeks.
 
 **Examples:** one active trove per colour band, with the Troves tab's queue rules (see [Troves](troves/index.md#the-colours)).
 
@@ -91,7 +91,8 @@ time.
 - **The record is the past, not a forecast.** In the second period, discounts of 0.2% or more came in only two long stretches, so those
   figures rest on few independent episodes. Above $1, redemptions happen when ETH moves faster than the oracle, which an hourly price
   does not show.
-- The weekly bars here are rolling 7-day periods; the Redemptions tab uses calendar weeks (Monday to Sunday, UTC).
+- The bars here are 7-day periods ending at the data time, labelled "per 7 days"; the Redemptions tab's weekly charts use calendar
+  weeks (Monday to Sunday, UTC), labelled "per week".
 
 ## Code references
 

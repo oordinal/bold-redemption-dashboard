@@ -531,7 +531,7 @@
                     <h2 class="text-xl md:text-2xl font-semibold mt-2">Latest redemptions</h2>
                     <div id="lpFeed" class="mt-3 mb-5 divide-y divide-white/5"></div>
                     <div class="pt-4" style="border-top: 1px solid rgba(255,255,255,.06)">
-                        <div class="flex items-center justify-between mb-2"><div class="kicker">BOLD redeemed per week</div><span class="mono text-[11px]" style="color: var(--muted)">26 weeks</span></div>
+                        <div class="flex items-center justify-between mb-2"><div class="kicker">BOLD redeemed per 7 days</div><span class="mono text-[11px]" style="color: var(--muted)">180 days</span></div>
                         <div id="lpWeeks"></div>
                     </div>
                     <a href="/redemptions" data-nav="dashboard" class="lp-go inline-flex items-center gap-2 pt-6 text-sm font-semibold" style="color: #8bb8f0">Check the data <span>→</span></a>
@@ -1355,8 +1355,8 @@
                     </div>
                     <div class="rounded-xl p-4" style="background: rgba(57,135,229,.06); border: 1px solid rgba(57,135,229,.2)">
                         <div class="mono text-xs" style="color: #8bb8f0">SAFER RATE AND BATCHES AHEAD</div>
-                        <div class="font-semibold mt-1">Rate ladder and leapfrog exposure</div>
-                        <div class="text-xs mt-2 leading-relaxed space-y-2" style="color: var(--ink-2)"><p>The rate ladder gives, for 0.5M to 10M BOLD of debt in front, the lowest rate just above the trove that would leave that much of the branch's debt ahead with the queue as it is now, and the extra interest per year. Liquity charges an upfront fee of about 7 days of average interest when a rate is changed within 7 days of the last change.</p><p>Batches ahead lists the largest batches in front of the trove and the debt that would remain in front if one of them moved its rate above the trove's. In our research this was the most common reason why troves deep in the queue were redeemed: for the troves hit unexpectedly, 89% of the debt that had been in front of them had raised its rate above theirs.</p></div>
+                        <div class="font-semibold mt-1">Rate scenarios and batches ahead</div>
+                        <div class="text-xs mt-2 leading-relaxed space-y-2" style="color: var(--ink-2)"><p>For a self-managed trove, the rate adjustment scenarios give the lowest rate that would move it past an average week of redemptions, past the busiest week of the last 180 days, and to the top of its branch's queue, with the queue as it is now, and the extra interest per year each would cost. Liquity charges an upfront fee of about 7 days of average interest when a rate is changed earlier than 7 days after the previous change.</p><p>Batches ahead lists the largest batches in front of the trove and the debt that would remain in front if one of them moved its rate above the trove's. In our research this was the most common reason why troves deep in the queue were redeemed: for the troves hit unexpectedly, 89% of the debt that had been in front of them had raised its rate above theirs.</p></div>
                     </div>
                     <div class="rounded-xl p-4" style="background: rgba(57,135,229,.06); border: 1px solid rgba(57,135,229,.2)">
                         <div class="mono text-xs" style="color: #8bb8f0">HEALTH AND RECORD</div>
@@ -1791,8 +1791,8 @@
             const tiles = [
                 ['BOLD redeemed', `<span${exploitTip(allRows)}>${compact(allRows.reduce((a, r) => a + r.amount, 0))}</span>`,
                     `${fmt(allRows.length)} ${(allRows.length) === 1 ? 'tx' : 'txs'} · ${fmt(new Set(allRows.map(r => r.sender)).size)} sender${(new Set(allRows.map(r => r.sender)).size) === 1 ? '' : 's'}`],
-                ['Bots\' net profit', usd(s.net_profit_usd, 0), `${pct(s.avg_margin, 3)} avg margin · measured`, signClass(s.net_profit_usd)],
-                ['Bots\' gross profit', usd(s.gross_profit_usd, 0), 'before gas and tips · measured'],
+                ['Bots\' net profit', usd(s.net_profit_usd, 0), `${pct(s.avg_margin, 3)} avg margin · measured where possible`, signClass(s.net_profit_usd)],
+                ['Bots\' gross profit', usd(s.gross_profit_usd, 0), 'before gas and tips · measured where possible'],
                 ['Bots\' gas + builder tips', usd((s.gas_fee_usd || 0) + (s.builder_tip_usd || 0), 0), `${usd(s.gas_fee_usd, 0)} gas · ${usd(s.builder_tip_usd, 0)} tips`],
                 ['Avg. BOLD discount', pct(s.avg_spread, 3), 'below $1 at redemption · estimate'],
                 ['Avg. oracle gap', pct(s.avg_oracle_gap, 3), 'exchange price vs. oracle · estimate'],
@@ -2978,7 +2978,7 @@
         const NEGATIVE_PART = { 'Oracle gap': 'Oracle gap (negative)', 'BOLD discount': 'BOLD premium (above $1)', 'On-chain vs exchange price': 'Trading costs vs exchange price' };
         const RING_NOTE = 'The six components of the Weekly breakdown, split by redemption: a component that added to a redemption\'s profit counts '
             + 'as edge, one that took from it as cost, under the name of its negative side (oracle gap negative, BOLD premium above $1, trading costs '
-            + 'vs exchange price). Summed over the redemptions in the chart range; edge minus cost is their net profit. The margin is the net '
+            + 'vs exchange price). Summed over the redemptions in the chart range, those at distorted on-chain prices included, as in the profit totals (the Methodology\'s decomposition leaves them out); edge minus cost is their net profit. The margin is the net '
             + 'profit over the capital deployed (BOLD × its price). Shares are of the side shown. The ring follows the chart range only.';
         let ringMode = 'edge', ringChart = null, ringData = null, ringKey = null;
         function ringTotals(rows) {
@@ -5788,23 +5788,24 @@
                 const bandHint = 'The colour shows whether a week of redemptions could reach this trove, with the queue and the branch split as they are now: red if an average week would (the average 7-day redemption volume of the last 180 days, '
                     + `${tv.weekVol ? compact(tv.weekVol) + ' BOLD' : '–'}), amber if only a week as busy as the busiest of the last 180 days would (${tv.maxWeek ? compact(tv.maxWeek) + ' BOLD' : '–'}), green if neither would. `
                     + 'The queue changes over time, above all when batch managers reprice, so this is a picture of today, not a forecast. The average and busiest week show how far a wave of redemptions would reach into the queue; they do not account for troves that borrow again after every redemption, which can absorb all redemptions at the front for long periods.';
-                // the split changes once no debt is left uncovered: said when this trove lies beyond that point
-                const after = isFinite(t.system) && t.system > b.allUnb && b.allUnb > 0
-                    ? ` Once the ${hl(`${compact(b.allUnb)} BOLD`)} of debt not covered by the Stability Pools has been redeemed, the ${esc(b.name)} branch takes ${hl(pctOf(b.shareAfter, 0))} of each redemption instead.` : '';
+                // The sentence follows Liquity's two steps: while some debt is not covered by the Stability Pools, each redemption is split by
+                // it (the branch's share now); once none is left, by debt (the branch's share then). The total counts both steps
+                const verdictEnd = !B ? '' : band === 'red' ? `<b style="color: ${B.ink}">an average week of redemptions would reach it.</b>`
+                    : band === 'amber' ? `<b style="color: ${B.ink}">an average week would not reach it, but a week as busy as the busiest of the last 180 days (${compact(tv.maxWeek)}) would.</b>`
+                    : `<b style="color: ${B.ink}">even the busiest week of the last 180 days (${compact(tv.maxWeek)}) would not have reached it.</b>`;
+                const total = `about ${hl(`${compact(t.system)} BOLD`)} would have to be redeemed in total before this trove is reached${weeks != null ? `, ${hl(`${fmt(weeks, 1)}×`)} an average week` : ''}: `;
+                const beyond = isFinite(t.system) && t.system > b.allUnb && b.allUnb > 0;
                 const verdict = !B ? '' : !isFinite(t.system)
                     ? `The ${esc(b.name)} branch is below its shutdown ratio, so Liquity leaves it out of redemptions: this trove cannot be reached while that lasts.`
-                    : b.share === 0 ? `The ${esc(b.name)} branch's Stability Pool covers its whole debt, so the branch takes no part in redemptions now. It would be reached only after the
-                       ${hl(`${compact(b.allUnb)} BOLD`)} of debt not covered on the other branches has been redeemed: about ${hl(`${compact(t.system)} BOLD`)} in total before this trove${weeks != null ? `, ${hl(`${fmt(weeks, 1)}×`)} an average week` : ''}: `
-                       + (band === 'red' ? `<b style="color: ${B.ink}">an average week of redemptions would reach it.</b>`
-                       : band === 'amber' ? `<b style="color: ${B.ink}">an average week would not reach it, but a week as busy as the busiest of the last 180 days would.</b>`
-                       : `<b style="color: ${B.ink}">even the busiest week of the last 180 days would not have reached it.</b>`)
+                    : b.share === 0 ? `The ${esc(b.name)} branch's Stability Pool covers its whole debt, so right now none of the BOLD redeemed would come from it. It
+                       would be reached only after the ${hl(`${compact(b.allUnb)} BOLD`)} of debt the Stability Pools do not cover on the other branches has been redeemed; after that, the
+                       ${hl(esc(b.name))} branch takes ${hl(pctOf(b.shareAfter, 0))} of each redemption. Counting both, ${total}${verdictEnd}`
                     : t.front === 0 ? `<b style="color: ${B.ink}">This trove is first in line: the next redemption that reaches the ${esc(b.name)} branch starts with it.</b>
-                       The ${hl(esc(b.name))} branch takes ${hl(pctOf(b.share, 0))} of every redemption now.`
-                    : `Liquity splits every redemption across its three branches, and the ${hl(esc(b.name))} branch takes ${hl(pctOf(b.share, 0))} of each one now. About ${hl(`${compact(t.system)} BOLD`)}
-                       would have to be redeemed in total before this trove is reached${weeks != null ? `, ${hl(`${fmt(weeks, 1)}×`)} an average week` : ''}: `
-                       + (band === 'red' ? `<b style="color: ${B.ink}">an average week of redemptions would reach it.</b>`
-                       : band === 'amber' ? `<b style="color: ${B.ink}">an average week would not reach it, but a week as busy as the busiest of the last 180 days would.</b>`
-                       : `<b style="color: ${B.ink}">even the busiest week of the last 180 days would not have reached it.</b>`) + after;
+                       Right now, ${hl(pctOf(b.share, 0))} of every BOLD redeemed would come from ${hl(esc(b.name))} troves.`
+                    : `Right now, ${hl(pctOf(b.share, 0))} of every BOLD redeemed would come from ${hl(esc(b.name))} troves: Liquity splits redemptions by the debt each
+                       branch's Stability Pool does not cover. ` + (beyond
+                        ? `That holds for the first ${hl(`${compact(b.allUnb)} BOLD`)} redeemed; after that, the ${esc(b.name)} branch's part becomes ${hl(pctOf(b.shareAfter, 0))}. Counting both, ${total}`
+                        : total.charAt(0).toUpperCase() + total.slice(1)) + verdictEnd;
                 // Queue bar: the branch's debt in redemption order, with this trove and how far an average and the busiest week of
                 // redemptions would reach on this branch (what each week takes from this branch, reach()). Scaled to the farther of
                 // the trove's end and the busiest week, so both are always in view; batches' consecutive troves are one block
@@ -6403,7 +6404,7 @@
                 ['Active troves', active != null ? fmt(active) : '–', tv ? tv.branches.map(b => `${b.name} ${fmt(b.active)}`).join(' · ') : ''],
                 ['Last redemption', lastTs ? ago(lastTs) : '–', lastTs ? dateTime(lastTs) : ''],
                 ['BOLD redeemed · 7 days', compact(sum(weekAll, r => r.amount)), `${fmt(weekAll.length)} ${(weekAll.length) === 1 ? 'tx' : 'txs'} · ${fmt(new Set(weekAll.map(r => r.sender)).size)} sender${(new Set(weekAll.map(r => r.sender)).size) === 1 ? '' : 's'}`],
-                ['Bots\' net profit · 7 days', priced.length ? usd(net, 0) : '–', margin != null ? `${pct(margin, 3)} avg margin · measured` : '', signClass(net)],
+                ['Bots\' net profit · 7 days', priced.length ? usd(net, 0) : '–', margin != null ? `${pct(margin, 3)} avg margin · measured where possible` : '', signClass(net)],
                 ['Avg. BOLD discount · 7 days', disc != null ? pct(disc, 3) : '–', disc != null && disc < 0 ? 'above $1 at redemption · estimate' : 'below $1 at redemption · estimate'],
                 ['Avg. oracle gap · 7 days', gap != null ? pct(gap, 3) : '–', 'exchange price vs. oracle · estimate']
             ];
@@ -6433,13 +6434,13 @@
             }
         }
 
-        // BOLD redeemed per week over the last 26 weeks (7-day periods ending now); a week far larger than the rest is cut at the top
+        // BOLD redeemed per 7 days over the last 180 days (26 periods of 7 days ending now); a period far larger than the rest is cut at the top
         function lpWeeks() {
             const asOf = lpAsOf(), W = 7 * 86400e3, weeks = new Array(26).fill(0);
             for (const r of allRows) { const i = 25 - Math.floor((asOf - r.timestamp) / W); if (i >= 0 && i < 26 && r.timestamp <= asOf) weeks[i] += r.amount; }
             const nz = weeks.filter(v => v > 0).sort((a, b) => a - b), med = nz.length ? nz[Math.floor(nz.length / 2)] : 1;
             const cap = Math.max(Math.min(Math.max(...weeks), med * 4), 1), w = 100 / 26, hgt = 72;
-            $('lpWeeks').innerHTML = `<svg viewBox="0 0 100 ${hgt}" preserveAspectRatio="none" class="w-full" style="height: ${hgt}px" role="img" aria-label="BOLD redeemed per week over the last 26 weeks">
+            $('lpWeeks').innerHTML = `<svg viewBox="0 0 100 ${hgt}" preserveAspectRatio="none" class="w-full" style="height: ${hgt}px" role="img" aria-label="BOLD redeemed per 7 days over the last 180 days">
                 ${weeks.map((v, i) => { const h = Math.max(Math.min(v, cap) / cap * (hgt - 6), v ? 1.5 : 0);
                     return h ? `<rect class="bar" x="${i * w + w * .18}" y="${hgt - h}" width="${w * .64}" height="${h}" rx=".8" fill="${i === 25 ? '#8bb8f0' : 'rgba(57,135,229,.75)'}" style="animation-delay: ${.55 + i * .025}s"><title>${compact(v)} BOLD</title></rect>` : ''; }).join('')}
                 <line x1="0" x2="100" y1="${hgt - .5}" y2="${hgt - .5}" stroke="rgba(255,255,255,.08)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`;

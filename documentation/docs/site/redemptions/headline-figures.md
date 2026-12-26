@@ -64,7 +64,8 @@ Four tiles per row on wide screens, two on narrow ones. Net profit is green when
 
 ## Caveats
 
-- "Measured" under the profit figures means measured where possible: about 3% of redemptions carry the estimate.
+- The profit figures are labelled "measured where possible": about 3% of redemptions carry the estimate (see
+  [Profit](../../methodology/profit.md#measuring-what-the-redeemer-kept)).
 - The averages leave out distorted redemptions, but the totals include them, so the average margin can differ from what the
   averages alone would suggest.
 

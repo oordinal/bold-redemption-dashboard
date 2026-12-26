@@ -209,7 +209,7 @@
             <!-- Redemption conditions: the last 24 hours against the last 180 days, and BOLD against $1 with how often a redemption followed -->
             <div class="card" id="conditions" style="border-top: 0; padding-top: 0"></div>
             <div class="card relative overflow-hidden">
-                <div class="label">Redeemed this week</div>
+                <div class="label">Redeemed, last 7 days</div>
                 <div class="flex items-end justify-between gap-3 mt-1">
                     <div><div id="heroBold" class="text-[36px] font-semibold tracking-tight mono leading-none">–</div>
                         <div id="heroSub" class="text-[13px] mt-2" style="color: var(--ink-2)"></div></div>
@@ -492,7 +492,7 @@
                 if (!v || v.querySelector('.bold-ico') || !/\d/.test(v.textContent) || /BOLD/.test(v.textContent) || parseFloat(getComputedStyle(v).fontSize) < 18) continue;
                 v.insertAdjacentHTML('beforeend', BOLD_ICO);
             }
-            // the overview's "Redeemed this week": its number has a block of its own (and counts up, so the mark comes back after each step)
+            // the overview's "Redeemed, last 7 days": its number has a block of its own (and counts up, so the mark comes back after each step)
             const hero = $('heroBold'); if (hero && /\d/.test(hero.textContent) && !hero.querySelector('.bold-ico')) hero.insertAdjacentHTML('beforeend', BOLD_ICO);
         }
         let boldRoots = new Set(), boldPending = false;
@@ -681,7 +681,7 @@
                 + fig('Redemption fee now', pct(mk.redemptionRate), mk.redemptionRate == null ? '' : `0.5% floor + ${fmt(Math.max(mk.redemptionRate - 0.5, 0), 2)}% base rate`)
                 + fig('Active troves', fmt(active), Object.entries(a.activeTroves || {}).map(([n, v]) => `${n} ${fmt(v)}`).join(' · '))
                 + fig('Last redemption', a.lastTs ? ago(a.lastTs) : '–', a.lastTs ? when(a.lastTs) : '')
-                + fig('Bots\' net profit · 7 days', w.net == null ? '–' : signed(w.net), w.margin == null ? '' : `${pct(w.margin, 3)} avg margin · measured`, w.net > 0 ? 'var(--good)' : w.net < 0 ? 'var(--bad)' : null)
+                + fig('Bots\' net profit · 7 days', w.net == null ? '–' : signed(w.net), w.margin == null ? '' : `${pct(w.margin, 3)} avg margin · measured where possible`, w.net > 0 ? 'var(--good)' : w.net < 0 ? 'var(--bad)' : null)
                 + fig('Avg. discount · 7 days', w.discount == null ? '–' : pct(w.discount, 3), w.discount != null && w.discount < 0 ? 'above $1 at redemption · estimate' : 'below $1 at redemption · estimate')
                 + fig('Avg. oracle gap · 7 days', w.gap == null ? '–' : pct(w.gap, 3), 'exchange price vs. oracle · estimate')
                 + fig('ETH price', `$${fmt(mk.ethUsd)}`, 'Uniswap ETH/USDC');
@@ -804,7 +804,7 @@
                         <div class="flex items-center gap-2 text-[13.5px] font-semibold text-white"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="${color ? `background:${color}` : 'box-shadow: inset 0 0 0 1.5px var(--good)'}"></span>${label}</div>
                         <p class="text-[12.5px] mt-1 leading-relaxed" style="color: var(--ink-2)">${HOW_PARTS[label][0]}</p>
                         <p class="text-[11px] mt-1" style="color: var(--muted)">${HOW_PARTS[label][1]}</p></div>`).join('')}</div>`,
-                foot: 'The Redemptions tab\'s From edge to net adds these parts up over the redemptions of the period at normal on-chain prices.' }),
+                foot: 'The Redemptions tab\'s From edge to net adds these parts up over every redemption of the period with a profit figure, those at distorted on-chain prices included, as in the profit totals.' }),
             profit: () => ({ kicker: 'Redemptions', title: 'Where redeemers\' profit comes from',
                 intro: 'A redeemer buys BOLD, redeems it with Liquity for $1 of collateral per BOLD, and sells the collateral, usually in one transaction through its own contract. It pays off when:',
                 body: `<div class="mono text-[12px] text-white rounded-xl px-3 py-2.5 mt-3 leading-relaxed" style="background: rgba(57,135,229,.08); border: 1px solid rgba(57,135,229,.25)">BOLD discount + oracle gap &gt; redemption fee + trading costs + gas + builder tips</div>
@@ -924,7 +924,7 @@
                     <div class="tiles grid grid-cols-2 gap-3 mt-3">${p.discount < 0 ? fig('BOLD premium', pct(-p.discount), 'above $1 before redeeming') : fig('BOLD discount', pct(p.discount), 'below $1 before redeeming')}${fig('Oracle gap', pct(p.gap), 'collateral above Liquity\'s price')}
                         ${fig('Redemption fee', pct(p.fee), 'fees ÷ BOLD redeemed')}${fig('Net margin', pct(p.margin, 3), 'net profit ÷ BOLD cost')}</div></div>
                 <div class="card"><div class="h2">From edge to net</div>
-                    <p class="text-[12px] mt-1 mb-3" style="color: var(--muted)">Summed over the ${fmt(p.partsTxs)} redemption${(p.partsTxs) === 1 ? '' : 's'} at normal on-chain prices${p.partsTxs < p.pricedTxs ? ` (of ${fmt(p.pricedTxs)})` : ''}: net ${signed(partsNet)}.</p>
+                    <p class="text-[12px] mt-1 mb-3" style="color: var(--muted)">${p.partsTxs < p.pricedTxs ? `Summed over the ${fmt(p.partsTxs)} redemption${(p.partsTxs) === 1 ? '' : 's'} at normal on-chain prices (of ${fmt(p.pricedTxs)})` : `Summed over the ${fmt(p.partsTxs)} redemption${(p.partsTxs) === 1 ? '' : 's'} with a profit figure${p.partsDistorted ? `, including ${fmt(p.partsDistorted)} at distorted on-chain prices` : ''}`}: net ${signed(partsNet)}.</p>
                     ${profitBars(p.parts, partsNet)}<div class="mt-2">${howLink('breakdown', 'How to read it')}</div></div>
                 <div class="card"><div class="h2">BOLD sourced by pool</div>
                     ${srcSum ? `<div class="flex h-3 rounded-full overflow-hidden gap-[2px] mt-3">${Object.entries(p.src).map(([k, v]) => `<span style="width:${v / srcSum * 100}%; background:${POOLS[k][1]}"></span>`).join('')}</div>
@@ -953,7 +953,7 @@
             if (!M.days || !M.hours) return { title: 'Per week, last 12 weeks', rows: M.weeks.slice(-12), label: day };
             return { d1: { title: 'Per hour, last 24 hours', rows: M.hours, label: hour }, d7: { title: 'Per day, last 7 days', rows: M.days.slice(-7), label: day },
                 d30: { title: 'Per day, last 30 days', rows: M.days.slice(-30), label: day }, d90: { title: 'Per week, last 13 weeks', rows: M.weeks.slice(-13), label: day },
-                d180: { title: 'Per week, last 26 weeks', rows: M.weeks.slice(-26), label: day } }[period];
+                d180: { title: 'Per week, last 180 days', rows: M.weeks.slice(-26), label: day } }[period];
         }
         function drawWeeks() {
             if (weeksChart || !$('weeks')) return;

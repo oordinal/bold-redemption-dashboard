@@ -276,5 +276,10 @@ module.exports = {
         const events = groupByTx(allEventsQuery.all());
         const troves = groupByTx(allTrovesQuery.all());
         return [...events.keys()].map(hash => [hash, { events: events.get(hash), troves: troves.get(hash) || [] }]);
-    }
+    },
+    // The figures shown for each redemption, as SQL (and the measured gross profit on top of it), for the weekly dataset release
+    // (release/build.py stores them in the released database as views, so its figures are the site's by construction)
+    SHOWN,
+    GROSS_S,
+    DISTORTED_REFERENCE
 };

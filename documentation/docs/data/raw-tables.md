@@ -181,7 +181,7 @@ The latest snapshot, one row each, as a JSON document read at one block.
   and permissions; the branches' debt, collateral, pool deposits, prices and thresholds; every batch manager's settings.
 - `sp_snapshot` (`block`, `data`): every Stability Pool depositor's deposit and claimable gains.
 
-Only the latest is in the database. The planned weekly releases will each keep that week's.
+Only the latest is in the database. Each weekly release (from 1 January 2027) keeps that week's, in its snapshots file.
 
 ## `sync_state`
 

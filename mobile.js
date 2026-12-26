@@ -44,12 +44,13 @@ function period(reds, end, ms, inc) {
     const wavg = k => { const xs = rel.filter(r => r[k] != null); if (!xs.length) return null; return sum(xs, r => r[k] * r.amount) / sum(xs, r => r.amount); };
     const priced = rs.filter(r => r.net_profit_usd != null && r.market_price != null);
     const cost = sum(priced, r => r.amount * r.market_price);
-    // the edge and cost parts summed over the redemptions at normal on-chain prices, as the desktop's breakdown: oracle gap,
+    // the edge and cost parts summed over every redemption with a profit figure, those at distorted on-chain prices included (as the profit
+    // totals and the desktop's Edge and cost ring; the Methodology's decomposition leaves them out): oracle gap,
     // on-chain vs exchange price, BOLD discount (premium when negative), redemption fee, builder tips, gas
     const rest = r => r.gross_profit_usd + r.fee_usd - r.amount * (1 - r.market_price);
-    const normal = priced.filter(r => r.ref_reliable);
-    const parts = { gap: sum(normal, r => r.gap_x_usd != null ? r.gap_x_usd : rest(r)), trade: sum(normal, r => r.gap_x_usd == null ? 0 : rest(r) - r.gap_x_usd),
-        discount: sum(normal, r => r.amount * (1 - r.market_price)), fee: -sum(normal, r => r.fee_usd), tips: -sum(normal, r => r.builder_tip_usd), gas: -sum(normal, r => r.gas_fee_usd) };
+    const counted = priced;
+    const parts = { gap: sum(counted, r => r.gap_x_usd != null ? r.gap_x_usd : rest(r)), trade: sum(counted, r => r.gap_x_usd == null ? 0 : rest(r) - r.gap_x_usd),
+        discount: sum(counted, r => r.amount * (1 - r.market_price)), fee: -sum(counted, r => r.fee_usd), tips: -sum(counted, r => r.builder_tip_usd), gas: -sum(counted, r => r.gas_fee_usd) };
     const src = {};
     for (const k of SOURCES) { const v = sum(rs, r => r[`bold_src_${k}`]); if (v) src[k] = Math.round(v); }
     const flash = new Map();
@@ -67,7 +68,7 @@ function period(reds, end, ms, inc) {
         // 8 decimals: the pages round them (to 2 or 3), and fewer here could round a value twice (−1.6124996 → −1.6125 → −1.613)
         discount: R(wavg('spread'), 8), gap: R(wavg('oracle_gap'), 8), fee: rs.length ? R(sum(rs, r => r.fee_usd) * 100 / bold, 8) : null,
         margin: cost ? R(sum(priced, r => r.net_profit_usd) * 100 / cost, 8) : null,
-        parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v)])), partsTxs: normal.length, pricedTxs: priced.length,
+        parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v)])), partsTxs: counted.length, pricedTxs: priced.length, partsDistorted: priced.filter(r => !r.ref_reliable).length,
         src, srcTotal: Math.round(bold), flash: [...flash].sort((a, b) => b[1] - a[1]).slice(0, 5),
         top: [...by.values()].sort((a, b) => b.net - a.net).slice(0, 5).map(t => ({ ...t, bold: Math.round(t.bold), net: Math.round(t.net) }))
     };

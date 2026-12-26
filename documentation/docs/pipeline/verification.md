@@ -1,7 +1,7 @@
 # Completeness and verification
 
-The site's aim is that every figure can be traced to the chain and checked. This page lists the checks already made and the ones
-planned for the published dataset.
+The site's aim is that every figure can be traced to the chain and checked. This page lists the checks already made, the checks
+of every release, and the ones planned.
 
 ## Checks made
 
@@ -36,13 +36,20 @@ debt, within 0.03%.
 The cost of redemptions to borrowers (at market prices) was compared with the redeemers' gross profit measured from their own
 transfers: 0.30% against 0.26% of each BOLD redeemed.
 
-## Planned with the dataset
+## Checks of every release
+
+From the first release (Friday 1 January 2027), every release is checked before it is published:
+
+- **Against the site.** The reference queries for net and gross profit, gas, builder payments, the average discount, oracle gap and
+  fee, and the profit breakdown must equal the figures the site's code computes on the same data. A mismatch stops the release. The
+  checks and their results are listed in `MANIFEST.json`.
+- **Freshness.** A release is not published if its data is more than 24 hours old.
+- **Integrity.** Every file is listed with its size and SHA-256 in `MANIFEST.json`.
+- **Expected results.** Every reference query ships with its result on that release, so anyone can check that they obtain the same
+  figures (see [Reference queries](../queries/index.md)).
+
+## Planned
 
 !!! info "Planned"
-    These are part of the first public release and do not exist yet.
-
-- **Verification script.** A script that takes a release and re-reads a sample of its rows from Ethereum (with the user's own node
-  key): redemption amounts and fees, trove operations, branch debt and pool deposits at sampled blocks.
-- **Reference queries with expected results.** Every reference query ships with the result it gives on that release, so anyone can
-  check that they get the same figures (see [Reference queries](../queries/index.md)).
-- **Checksums.** Every file of a release is listed with its SHA-256 in the release's manifest.
+    A **verification script** that takes a release and re-reads a sample of its rows from Ethereum, with the user's own node key:
+    redemption amounts and fees, trove operations, branch debt and pool deposits at sampled blocks.

@@ -11,8 +11,8 @@ After each run, the job publishes its output as a single commit on the `data` br
 the previous one. The site (hosted on Vercel) serves those files at `/data/…`.
 
 !!! warning "No history on the data branch"
-    The `data` branch always holds only the latest update. That is why the dataset is to be published separately, as weekly
-    releases every Friday (planned; see [Releases and versions](../getting-started/versions.md)).
+    The `data` branch always holds only the latest update. That is why the dataset is also published as weekly releases,
+    every Friday from 1 January 2027 (see [Releases and versions](../getting-started/versions.md)).
 
 ## Files published at every update
 

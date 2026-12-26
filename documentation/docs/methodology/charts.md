@@ -24,7 +24,7 @@ and how its scale is chosen. Section pages give the details; this page puts the 
 | Weekly breakdown | Redemptions | six parts of the result, net profit | sum per calendar week, per redemption split into gains and costs | chart range | stacked bars, net line; panel of net per BOLD |
 | Weekly BOLD bought from the pools | Redemptions | BOLD bought per pool, the part for redemptions | per UTC day, summed per week within the range | chart range | stacked bars |
 | Redemption activity strip | Home | BOLD redeemed | sum per hour | last 7 days | 168 bars; a very large hour cut at 3× the 90th percentile |
-| BOLD redeemed per week | Home | BOLD redeemed | sum per **7-day period ending now** | 26 periods | bars; a very large week cut at 4× the median |
+| BOLD redeemed per 7 days | Home | BOLD redeemed | sum per **7-day period ending now** | last 180 days (26 periods) | bars; a very large period cut at 4× the median |
 | Branch trends | Branches | pool coverage, redemption share, average rate | 2-hour samples; **90D: latest sample per 8-hour step** | 7D, 30D, 90D | lines; 90D smoothed (monotone) |
 | BOLD debt and supply reduction | Branches | debt at start and now, flows in between | sums over the period | 7D, 30D, 90D, 180D | waterfall |
 | Debt in the batch | Troves (Batch Manager monitor) | the batch's debt | after each of its events | 90 days | step line, rate changes marked |

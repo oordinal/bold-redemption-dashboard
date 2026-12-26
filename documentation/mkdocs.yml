@@ -120,6 +120,7 @@ nav:
           - BOLD debt and supply reduction: site/branches/debt-and-supply.md
       - Real rate: site/real-rate/index.md
       - Telegram alerts: site/alerts.md
+      - The phone page: site/phone.md
   - 7. The dataset:
       - data/index.md
       - Raw tables: data/raw-tables.md

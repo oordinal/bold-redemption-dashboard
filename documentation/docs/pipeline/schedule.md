@@ -39,7 +39,7 @@ the moment the page is opened.
 |---|---|---|
 | Redemptions | every update, all new ones | all, since the V2 launch (19 May 2025) |
 | ETH exchange price | every update, for new redemptions and liquidations | per redemption and liquidation |
-| Trove snapshot | every update | the latest only (the planned weekly releases will keep one per week) |
+| Trove snapshot | every update | the latest only (each weekly release keeps that week's) |
 | Stability Pool depositors | every update | the latest only (as above) |
 | Trove operations, batch events, liquidations, deposits, pool swaps | every update, all new events | all, since the V2 launch |
 | Branch samples | one per update | every sample of the last 7 days; before that, the latest in each 2-hour step |

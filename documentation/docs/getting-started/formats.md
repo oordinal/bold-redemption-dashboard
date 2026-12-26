@@ -6,8 +6,8 @@ for the analysis.
 | Format | Best for | Notes |
 |---|---|---|
 | **SQLite** | SQL, the reference queries, the curated views | one file with every table and view; the views exist only here |
-| **Parquet** | Python (pandas, Polars), R, DuckDB, data warehouses | typed columns, compact; curated views exported as tables |
-| **CSV** | spreadsheets, any tool | one file per table; large tables are best opened with a database tool rather than a spreadsheet |
+| **Parquet** | Python (pandas, Polars), R, DuckDB, data warehouses | typed columns, compact (zstd); curated views exported as tables; in `boldbot-<date>-parquet.zip` |
+| **CSV** | spreadsheets, any tool | one file per table with a header row, in `boldbot-<date>-csv.zip`; large tables are best opened with a database tool rather than a spreadsheet |
 
 ## Types
 
