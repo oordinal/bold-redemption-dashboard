@@ -1,13 +1,13 @@
 # Releases and versions
 
-!!! info "First release: Friday 1 January 2027"
-    The release automation is in place; the first release is published on Friday 1 January 2027.
+!!! info "First release: Monday 28 December 2026"
+    The release automation is in place; the first release is published on Monday 28 December 2026.
 
 Two things are versioned: the **data** (a new release every week) and the **schema** (the tables and columns, which change rarely).
 
 ## Data releases
 
-Each weekly release is published on a Friday and named by its date, for example `2027-01-08`. It is a complete copy of the database up to its data time, not
+Each weekly release is published on a Monday and named by its date, for example `2027-01-04`. It is a complete copy of the database up to its data time, not
 a difference from the previous week. A release never changes after publication; if an error is found, it is corrected in the next
 release and noted in the [Changelog](../changelog.md).
 
@@ -35,8 +35,8 @@ version stays available.
 Releases are produced automatically by a GitHub Actions workflow in the site's repository (`.github/workflows/release.yml`, with
 `release/build.py`):
 
-1. **Every Friday at 06:00 UTC**, an external scheduler starts the workflow; GitHub's own schedule starts it again at 09:15 UTC as a
-   backup. It publishes only on a Friday, and only if that date's release does not exist yet, so a repeated start never publishes
+1. **Every Monday at 06:00 UTC**, an external scheduler starts the workflow; GitHub's own schedule starts it again at 09:15 UTC as a
+   backup. It publishes only on a Monday, and only if that date's release does not exist yet, so a repeated start never publishes
    twice. Started on any other day, it builds the files as a test and keeps them for 7 days without publishing.
 2. It takes the **database of the latest data update** (`database.sqlite` on the `data` branch).
 3. It adds the context tables (`meta`, `incidents`) and the curated views, built from the site's own query of the figures shown for

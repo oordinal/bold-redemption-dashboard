@@ -1,16 +1,18 @@
 name: Weekly dataset release
 
-# Publishes the boldbot.io dataset every Friday as a GitHub release: the database (SQLite), every table and the curated views as
+# Publishes the boldbot.io dataset every Monday as a GitHub release: the database (SQLite), every table and the curated views as
 # Parquet and CSV, the trove and Stability Pool snapshots, the reference queries with their results, and MANIFEST.json (checks
 # against the site's figures, SHA-256 of every file). See release/build.py and docs.boldbot.io/getting-started/download/.
 #
-# Started on Fridays at 06:00 UTC by the external scheduler (cron-job.org, workflow_dispatch), with GitHub's own schedule as a backup
-# at 09:15 UTC. It publishes only on a Friday and only once per date; on any other day a run builds the files and keeps them as a
+# Started on Mondays at 06:00 UTC by the external scheduler (cron-job.org, workflow_dispatch), with GitHub's own schedule as a backup
+# at 09:15 UTC. It publishes only on a Monday and only once per date; on any other day a run builds the files and keeps them as a
 # workflow artifact for 7 days (a test build), without publishing. Independent of the data workflow (sync.yml) and of the docs.
+# After publishing, it replaces the data console's copy (the dataset branch: the database, MANIFEST.json and queries.json), which
+# data.boldbot.io reads from raw GitHub; browsers cannot download release files directly.
 on:
   workflow_dispatch:
   schedule:
-    - cron: '15 9 * * 5'
+    - cron: '15 9 * * 1'
 
 permissions:
   contents: write
@@ -28,11 +30,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Decide (publish on Fridays, once per date)
+      - name: Decide (publish on Mondays, once per date)
         id: decide
         run: |
           tag=$(date -u +%F)
-          if [ "$(date -u +%u)" != 5 ]; then mode=test
+          if [ "$(date -u +%u)" != 1 ]; then mode=test
           elif gh release view "$tag" >/dev/null 2>&1; then mode=skip
           else mode=publish; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "mode=$mode" >> "$GITHUB_OUTPUT"
@@ -74,6 +76,24 @@ jobs:
         run: |
           gh release create "${{ steps.decide.outputs.tag }}" out/boldbot-* out/MANIFEST.json \
             --target "$GITHUB_SHA" --title "Dataset ${{ steps.decide.outputs.tag }}" --notes-file out/RELEASE_NOTES.md
+
+      # One commit, replaced every week (force push), so the branch never grows with old databases
+      - name: Update the data console's copy (dataset branch)
+        if: steps.decide.outputs.mode == 'publish'
+        run: |
+          mkdir console
+          cp "out/boldbot-${{ steps.decide.outputs.tag }}.sqlite.gz" console/boldbot-latest.sqlite.gz
+          cp out/MANIFEST.json out/queries.json console/
+          cd console
+          git init -q -b dataset
+          git config http.postBuffer 157286400
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Vercel must not deploy this branch: it only holds the console's data (see sync.yml for the data branch)
+          printf '{ "git": { "deploymentEnabled": false } }\n' > vercel.json
+          git add -A
+          git commit -qm "Dataset ${{ steps.decide.outputs.tag }} for the data console"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" dataset
 
       - name: Keep the test build
         if: steps.decide.outputs.mode == 'test'

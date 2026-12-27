@@ -98,7 +98,7 @@ def pipeline():
     # outputs: one connector from step 5 to the site and the alerts; the releases from the database
     outs = [("boldbot.io", "desktop and phone pages,\nrefreshed every 10 minutes", 3.9, BLUE),
             ("Telegram alerts", "followed troves and deposits,\nchecked after every update", 2.65, BLUE),
-            ("Weekly releases (planned)", "the whole dataset every Friday:\nSQLite, Parquet, CSV, checksums", 1.4, ORANGE)]
+            ("Weekly releases", "the whole dataset every Monday:\nSQLite, Parquet, CSV, checksums", 1.4, ORANGE)]
     for t, b, y, c in outs: box(8.3, y, 2.55, 0.95, t, b, edge=c)
     ax.plot([7.7, 8.05], [0.91, 0.91], color=GREEN, lw=1.2); ax.plot([8.05, 8.05], [0.91, 4.37], color=GREEN, lw=1.2)
     arrow(8.05, 4.37, 8.3, 4.37, GREEN); arrow(8.05, 3.12, 8.3, 3.12, GREEN)

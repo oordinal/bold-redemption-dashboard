@@ -11,13 +11,14 @@
   .md-header__button.md-logo img { height: 1.35rem; }
   .md-header__title { margin-left: 0.4rem; }
 }
-/* the menu drawer on narrow screens: dark like the desktop header, not the theme's blue */
-.md-nav--primary .md-nav__title[for="__drawer"] { background-color: #0b0f16; color: #f0efec; }
-.md-nav--primary .md-nav__title[for="__drawer"] .md-nav__button.md-logo img { height: 2rem; width: auto; }
-/* narrow screens: the menu button first, then the logo; on phones the logo stands in for the title */
+/* narrow screens: the menu drawer dark like the desktop header, not the theme's blue (on wide screens the same
+   element is the sidebar's title, which keeps the page background); the menu button first, then the logo */
 @media screen and (max-width: 76.234375em) {
+  .md-nav--primary .md-nav__title[for="__drawer"] { background-color: #0b0f16; color: #f0efec; }
+  .md-nav--primary .md-nav__title[for="__drawer"] .md-nav__button.md-logo img { height: 2rem; width: auto; }
   .md-header__inner > label.md-header__button[for="__drawer"] { order: -1; }
 }
+/* phones: the logo stands in for the title */
 @media screen and (max-width: 44.984375em) {
   .md-header__title { visibility: hidden; }
 }

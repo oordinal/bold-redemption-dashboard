@@ -38,7 +38,7 @@ transfers: 0.30% against 0.26% of each BOLD redeemed.
 
 ## Checks of every release
 
-From the first release (Friday 1 January 2027), every release is checked before it is published:
+From the first release (Monday 28 December 2026), every release is checked before it is published:
 
 - **Against the site.** The reference queries for net and gross profit, gas, builder payments, the average discount, oracle gap and
   fee, and the profit breakdown must equal the figures the site's code computes on the same data. A mismatch stops the release. The

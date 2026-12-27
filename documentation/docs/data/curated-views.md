@@ -1,7 +1,7 @@
 # Curated views
 
 The curated views give the figures exactly as the site shows them. They are SQL views stored in the released database (from the first
-release, Friday 1 January 2027), so their definitions can be read with any SQLite tool:
+release, Monday 28 December 2026), so their definitions can be read with any SQLite tool:
 
 ```sql
 SELECT sql FROM sqlite_master WHERE name = 'redemption_results';

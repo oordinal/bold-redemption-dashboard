@@ -1,6 +1,13 @@
 # Querying the data
 
-Three ways to start, from the simplest.
+Four ways to start, from the simplest.
+
+## In the browser
+
+The [data console](https://data.boldbot.io) opens the latest release in your browser, with nothing to install: write SQL against
+the raw tables and the curated views, start from the reference queries, and download any result as CSV. The database (about 10 MB,
+compressed) is downloaded once, when you press *Load the dataset*, and the queries run on your device with SQLite compiled to
+WebAssembly; nothing you type is sent anywhere. The console opens with the first release, on Monday 28 December 2026.
 
 ## SQLite
 

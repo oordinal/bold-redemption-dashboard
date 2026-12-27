@@ -1,8 +1,9 @@
 # Reference queries
 
 Each reference query reproduces one figure of the site from a release. They ship with every release (`boldbot-<date>-queries.zip`),
-from the first one on Friday 1 January 2027, together with their results on that release (`queries/expected/*.json`, also in
+from the first one on Monday 28 December 2026, together with their results on that release (`queries/expected/*.json`, also in
 `MANIFEST.json`). Their source is in the repository: [`release/queries/`](https://github.com/oordinal/bold-redemption-dashboard/tree/main/release/queries).
+Each one can also be run in the browser, on the latest release, from the [data console](https://data.boldbot.io).
 
 They are written to be read:
 

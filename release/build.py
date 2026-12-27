@@ -12,6 +12,8 @@
    a mismatch stops the build, so no release can disagree with the site.
 4. Writes the files: the database (gzip), every table and view as Parquet and as CSV (zip), the trove and Stability Pool snapshots,
    the queries with their results, MANIFEST.json (row counts, results, checks, SHA-256 of every file) and the release notes.
+5. Writes queries.json for the data console (data.boldbot.io): each reference query with its title. Not a release file; the release
+   workflow copies it, the database and MANIFEST.json to the dataset branch, where the console reads them.
 
 Needs Node (the dashboard's node_modules, for queries.js) and the Python package pyarrow.
 """
@@ -23,6 +25,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -112,6 +115,25 @@ def run_queries(con):
         cols = [d[0] for d in cur.description]
         results[f.stem] = [dict(zip(cols, row)) for row in cur.fetchall()]
     return results
+
+
+def query_title(sql):
+    """The query's title for the data console: the 'Figure:' part of its header, continuation lines included."""
+    parts, on = [], False
+    for line in sql.splitlines():
+        if not line.startswith("--"):
+            break
+        body = line[2:].strip()
+        label = re.match(r"([A-Z][A-Za-z ]*):\s*(.*)", body)
+        if label:
+            if on:
+                break
+            if label.group(1) == "Figure":
+                on = True
+                parts.append(label.group(2))
+        elif on and body:
+            parts.append(body)
+    return " ".join(parts)
 
 
 def check(results, stats, con):
@@ -207,6 +229,8 @@ def main():
         for f in sorted(QUERIES.glob("*.sql")):
             z.write(f, f"queries/{f.name}")
             z.writestr(f"queries/expected/{f.stem}.json", json.dumps(results[f.stem], indent=1))
+    (out / "queries.json").write_text(json.dumps([{"name": f.stem, "title": query_title(f.read_text()), "sql": f.read_text()}
+                                                  for f in sorted(QUERIES.glob("*.sql"))]))
     con.execute("VACUUM"); con.close()
     gz = out / f"boldbot-{stamp}.sqlite.gz"
     with open(work, "rb") as src, gzip.open(gz, "wb", compresslevel=9) as dst: shutil.copyfileobj(src, dst)

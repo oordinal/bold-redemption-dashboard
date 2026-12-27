@@ -12,7 +12,7 @@ the previous one. The site (hosted on Vercel) serves those files at `/data/…`.
 
 !!! warning "No history on the data branch"
     The `data` branch always holds only the latest update. That is why the dataset is also published as weekly releases,
-    every Friday from 1 January 2027 (see [Releases and versions](../getting-started/versions.md)).
+    every Monday from 28 December 2026 (see [Releases and versions](../getting-started/versions.md)).
 
 ## Files published at every update
 

@@ -97,7 +97,7 @@ async function subscribe(chat, key) {
     if (!d) return reply(chat, 'This trove is not open any more, or the link is incomplete. Open a trove on <a href="' + SITE + '">boldbot.io</a> and tap <b>Alerts on Telegram</b> again.');
     if (d.t.status !== 1) return reply(chat, `Trove ${short(d.t.id)} is a zombie trove, out of the redemption queue, so there is nothing to follow.`);
     const mine = await kv('SMEMBERS', `subs:${chat}`);
-    if (mine.includes(key)) return reply(chat, `You already follow trove <a href="${d.link}">${short(d.t.id)}</a> on ${d.branch}. /list shows all the troves you follow.`);
+    if (mine.includes(key)) return reply(chat, `You already follow trove <a href="${d.link}">${short(d.t.id)}</a> on ${d.branch}. /list shows everything you follow.`);
     if (mine.length >= MAX_TROVES) return reply(chat, `You follow ${MAX_TROVES} troves and deposits, the most one chat can follow. Stop one with /stop first.`);
     await kv('SADD', `subs:${chat}`, key);
     await kv('SADD', `watchers:${key}`, String(chat));
@@ -105,7 +105,7 @@ async function subscribe(chat, key) {
     const what = d.t.batchManager
         ? `Its rate is set by batch manager ${short(d.t.batchManager)}. You will get an alert when redemptions hit troves of the batch, when the manager changes the rate, or when the trove leaves the batch, becomes a zombie or closes.`
         : `Its rate is set by the owner. You will get an alert when it is redeemed against, when a batch in front of it moves its rate above it, when it joins a batch, becomes a zombie or closes.`;
-    return reply(chat, `✅ <b>You now follow trove <a href="${d.link}">${short(d.t.id)}</a></b> · ${d.branch} · ${pct(d.t.rate)}\n${what}\n\nAlerts start from the next data update, within about 10 minutes. /list shows the troves you follow.${FOOTER}`);
+    return reply(chat, `✅ <b>You now follow trove <a href="${d.link}">${short(d.t.id)}</a></b> · ${d.branch} · ${pct(d.t.rate)}\n${what}\n\nAlerts start from the next data update, within about 10 minutes. /list shows what you follow.${FOOTER}`);
 }
 
 async function unsubscribe(chat, key) {

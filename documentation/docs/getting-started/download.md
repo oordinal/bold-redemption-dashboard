@@ -1,15 +1,18 @@
 # Downloading the data
 
-!!! info "First release: Friday 1 January 2027"
-    The release automation is in place; the first release is published on Friday 1 January 2027. Until then this page describes what
+!!! info "First release: Monday 28 December 2026"
+    The release automation is in place; the first release is published on Monday 28 December 2026. Until then this page describes what
     each release contains.
 
 ## Where
 
-The dataset is published as **weekly releases**, every **Friday**, on the *Releases* page of the site's repository:
+The dataset is published as **weekly releases**, every **Monday**, on the *Releases* page of the site's repository:
 [github.com/oordinal/bold-redemption-dashboard/releases](https://github.com/oordinal/bold-redemption-dashboard/releases). Each
-release is named by its date (for example `2027-01-01`), is a complete copy of the dataset up to its data time, and never changes after
+release is named by its date (for example `2026-12-28`), is a complete copy of the dataset up to its data time, and never changes after
 publication.
+
+To query the latest release without downloading anything, use the [data console](querying.md#in-the-browser) at
+[data.boldbot.io](https://data.boldbot.io).
 
 ## What a release contains
 
@@ -36,8 +39,8 @@ and their results are listed in `MANIFEST.json`.
 Each file's SHA-256 checksum is listed in `MANIFEST.json`. Compare it with the checksum of your copy:
 
 ```bash
-shasum -a 256 boldbot-2027-01-01.sqlite.gz        # macOS
-sha256sum boldbot-2027-01-01.sqlite.gz            # Linux
+shasum -a 256 boldbot-2026-12-28.sqlite.gz        # macOS
+sha256sum boldbot-2026-12-28.sqlite.gz            # Linux
 ```
 
 ## The latest data between releases

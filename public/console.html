@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data console · boldbot.io</title>
+<meta name="description" content="Query the boldbot.io dataset of Liquity V2 in your browser: every redemption, trove operation, batch event, liquidation and Stability Pool deposit, with SQL.">
+<link rel="canonical" href="https://data.boldbot.io/console">
+<link rel="icon" href="/favicon-32.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<style>
+    :root { --bg: #07090d; --surface: #0f131a; --ink-1: #f0efec; --ink-2: #c3c2b7; --muted: #898781; --grid: #1f242c;
+        --good: #34d399; --bad: #fb7185; --warn: #fab219; --blue: #2d7bff; --link: #8bb8f0; }
+    html { color-scheme: dark; }
+    body { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink-1); margin: 0; min-height: 100vh;
+        background: radial-gradient(700px 460px at 0% -8%, rgba(57, 135, 229, 0.16), transparent 60%), radial-gradient(500px 340px at 100% 0%, rgba(25, 158, 112, 0.05), transparent 60%), var(--bg); }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+    .card { background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.07); border-radius: 18px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 14px; transition: filter .15s, opacity .15s; }
+    .btn:hover { filter: brightness(1.12); }
+    .btn-primary { background: linear-gradient(135deg, #2d7bff, #3fb0f0); color: #fff; box-shadow: 0 10px 30px -12px rgba(45,123,255,.8); }
+    .btn-ghost { background: rgba(255,255,255,.05); color: var(--ink-1); border: 1px solid rgba(255,255,255,.08); }
+    .btn[disabled] { opacity: .45; pointer-events: none; }
+    a.link { color: var(--link); } a.link:hover { text-decoration: underline; }
+    .seg { padding: 6px 10px; border-radius: 9px; font-size: 12px; color: var(--muted); }
+    .seg.on { background: rgba(255,255,255,.08); color: var(--ink-1); }
+    textarea.sql { width: 100%; min-height: 220px; resize: vertical; background: #0b0e14; border: 1px solid rgba(255,255,255,.08); border-radius: 12px;
+        color: var(--ink-1); padding: 14px 16px; font-size: 13px; line-height: 1.55; outline: none; tab-size: 4; }
+    textarea.sql:focus { border-color: rgba(57,135,229,.6); }
+    /* syntax colours: the coloured copy sits behind the textarea, whose own text is transparent */
+    .sqlwrap { position: relative; background: #0b0e14; border-radius: 12px; }
+    .sqlwrap textarea.sql { position: relative; display: block; background: transparent; color: transparent; caret-color: var(--ink-1); white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; scrollbar-gutter: stable; }
+    .sqlwrap textarea.sql::selection { background: rgba(57,135,229,.35); color: transparent; }
+    .sqlhl { position: absolute; inset: 0; margin: 0; padding: 14px 16px; border: 1px solid transparent; font-size: 13px; line-height: 1.55; tab-size: 4;
+        white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; scrollbar-gutter: stable; pointer-events: none; color: var(--ink-1); }
+    .sqlhl .k { color: #8bb8f0; font-weight: 600; }   /* keywords */
+    .sqlhl .f { color: #c9a7f5; }                     /* functions */
+    .sqlhl .s { color: #7fd6a4; }                     /* text in quotes */
+    .sqlhl .n { color: #f2c46d; }                     /* numbers */
+    .sqlhl .c { color: var(--muted); font-style: italic; }   /* comments */
+    .sqlhl .q { color: #e6d7b8; }                     /* "quoted" names */
+    .sqlhl .o { color: var(--ink-2); }                /* operators and punctuation */
+    .tbl { overflow: auto; max-height: 60vh; border: 1px solid rgba(255,255,255,.07); border-radius: 12px; }
+    .tbl table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12.5px; }
+    .tbl th { position: sticky; top: 0; background: #121720; color: var(--muted); font-weight: 500; text-align: left; padding: 8px 12px; white-space: nowrap;
+        font-size: 11px; letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .tbl td { padding: 6px 12px; border-top: 1px solid rgba(255,255,255,.04); white-space: nowrap; max-width: 460px; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+    .tbl td.num { text-align: right; color: var(--ink-1); }
+    .tbl tr:hover td { background: rgba(255,255,255,.025); }
+    .side-item { width: 100%; text-align: left; padding: 7px 10px; border-radius: 9px; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+    .side-item:hover { background: rgba(255,255,255,.04); }
+    .side-item.open { background: rgba(57,135,229,.10); }
+    .cols { padding: 4px 10px 10px 18px; font-size: 12px; color: var(--muted); }
+    .cols div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+    .bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; }
+    .bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2d7bff, #3fb0f0); transition: width .15s; }
+    .ex { text-align: left; width: 100%; padding: 9px 12px; border-radius: 10px; font-size: 13px; color: var(--ink-2); border: 1px solid transparent; }
+    .ex:hover { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.06); }
+    .ex .n { color: var(--muted); font-size: 11px; }
+    kbd { font-family: "JetBrains Mono", monospace; font-size: 11px; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.07); color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="max-w-7xl mx-auto px-4 md:px-6 py-5 flex items-center justify-between gap-4">
+    <a href="https://www.boldbot.io" class="flex items-center gap-3"><img src="/boldbot-logo-v4.svg" alt="boldbot.io" class="h-7 md:h-8 w-auto"></a>
+    <nav class="flex items-center gap-5 text-sm" style="color: var(--ink-2)">
+        <a class="hover:text-white" href="https://docs.boldbot.io/data/" target="_blank" rel="noopener">The dataset</a>
+        <a class="hover:text-white" href="https://docs.boldbot.io/queries/" target="_blank" rel="noopener">Queries</a>
+        <a class="hover:text-white hidden sm:inline" href="https://github.com/oordinal/bold-redemption-dashboard/releases" target="_blank" rel="noopener">Download</a>
+    </nav>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 md:px-6 pb-10">
+    <!-- before loading: what the dataset is, and the button; nothing heavy is fetched until it is pressed -->
+    <section id="intro" class="mt-6 md:mt-10">
+        <div class="kicker">Data console</div>
+        <h1 class="text-3xl md:text-[40px] font-semibold tracking-tight mt-2 max-w-3xl leading-tight">Query the boldbot.io dataset in your browser</h1>
+        <p class="mt-4 max-w-3xl text-[15px] leading-relaxed" style="color: var(--ink-2)">Every redemption, trove operation, batch event, liquidation and Stability Pool
+            deposit of Liquity V2 since launch, with the figures exactly as the site shows them. Write SQL against the raw tables or the curated views,
+            start from the reference queries, and download any result as CSV.</p>
+
+        <div class="grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-6 mt-8">
+            <div class="card p-6 md:p-7">
+                <div class="flex flex-wrap items-baseline justify-between gap-3">
+                    <div><div class="kicker">Latest release</div><div id="relName" class="text-2xl font-semibold mt-1 mono">–</div></div>
+                    <div class="text-right"><div class="kicker">Data as of</div><div id="relAsOf" class="text-sm mt-1 mono" style="color: var(--ink-2)">–</div></div>
+                </div>
+                <div id="relFacts" class="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-6"></div>
+                <div class="mt-7 flex flex-wrap items-center gap-4">
+                    <button id="load" class="btn btn-primary" disabled><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span id="loadLabel">Load the dataset</span></button>
+                    <span id="loadNote" class="text-xs" style="color: var(--muted)"></span>
+                </div>
+                <div id="progress" class="mt-5 hidden"><div class="bar"><span id="progressBar"></span></div><div id="progressText" class="text-xs mt-2 mono" style="color: var(--muted)"></div></div>
+            </div>
+            <div class="card p-6 md:p-7 text-[13.5px] leading-relaxed" style="color: var(--ink-2)">
+                <div class="kicker mb-3">How it works</div>
+                <ul class="space-y-3">
+                    <li><b class="text-white">Nothing is downloaded until you press the button.</b> Then your browser fetches the release's database (about 10 MB, compressed) once.</li>
+                    <li><b class="text-white">Everything runs on your device.</b> The database is opened with SQLite compiled to WebAssembly; your queries are never sent anywhere.</li>
+                    <li><b class="text-white">The figures are the site's.</b> The curated views use the site's own query, and every release is checked against the site before it is published.</li>
+                    <li>Data licence: <a class="link" href="https://docs.boldbot.io/licence/" target="_blank" rel="noopener">CC BY 4.0</a> · credit "Data: boldbot.io".</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- after loading: tables and views, examples, the editor and the results -->
+    <section id="console" class="hidden mt-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-3">
+            <div><div class="kicker">Data console</div><h1 class="text-2xl font-semibold tracking-tight mt-1">Dataset <span id="relName2" class="mono"></span></h1></div>
+            <div id="dbInfo" class="text-xs mono" style="color: var(--muted)"></div>
+        </div>
+        <div class="grid lg:grid-cols-[260px_minmax(0,1fr)] gap-6 mt-5">
+            <aside class="card p-3 self-start lg:sticky lg:top-4 max-h-[85vh] overflow-auto">
+                <div class="kicker px-2 pt-1 pb-2">Tables and views</div>
+                <div id="schema"></div>
+                <p class="text-[11px] px-2 pt-3 leading-snug" style="color: var(--muted)">Select a table for its columns; double-click to query it. Columns and units:
+                    <a class="link" href="https://docs.boldbot.io/data/raw-tables/" target="_blank" rel="noopener">raw tables</a>, <a class="link" href="https://docs.boldbot.io/data/curated-views/" target="_blank" rel="noopener">curated views</a>.</p>
+            </aside>
+            <div class="min-w-0 space-y-5">
+                <div class="card p-4 md:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                        <div class="kicker">Start from a reference query</div>
+                        <a class="text-xs link" href="https://docs.boldbot.io/queries/" target="_blank" rel="noopener">What each query reproduces</a>
+                    </div>
+                    <div id="examples" class="grid md:grid-cols-2 gap-1"></div>
+                </div>
+                <div class="card p-4 md:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-3"><div class="kicker">SQL</div><span class="text-xs" style="color: var(--muted)"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> to run</span></div>
+                    <div class="sqlwrap"><pre id="sqlhl" class="sqlhl mono" aria-hidden="true"></pre><textarea id="sql" class="sql mono" spellcheck="false" autocomplete="off"></textarea></div>
+                    <div class="flex flex-wrap items-center gap-3 mt-3">
+                        <button id="run" class="btn btn-primary">Run</button>
+                        <button id="csv" class="btn btn-ghost" disabled>Download CSV</button>
+                        <span id="status" class="text-xs mono" style="color: var(--muted)"></span>
+                    </div>
+                </div>
+                <div id="resultCard" class="card p-4 md:p-5 hidden">
+                    <div class="flex flex-wrap items-baseline justify-between gap-3 mb-3"><div class="kicker">Result</div><span id="resultInfo" class="text-xs mono" style="color: var(--muted)"></span></div>
+                    <div id="result"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- the licence of the data, then the disclaimer and the support address, as at the foot of the dashboard -->
+<footer class="max-w-7xl mx-auto px-4 md:px-6 mt-4 pb-6 text-xs text-center" style="color: var(--muted)">
+    <div class="mx-auto max-w-4xl leading-relaxed mb-6">
+        Data licence: <a class="link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. You may share and adapt
+        the data, also commercially, provided you credit boldbot.io ("Data: boldbot.io"). Queries and scripts: MIT licence.
+        <a class="link" href="https://docs.boldbot.io/licence/" target="_blank" rel="noopener">Licence details</a>
+    </div>
+    <div class="mx-auto max-w-4xl leading-relaxed text-[11px] mb-6" style="color: #6c6b66">
+        <span class="kicker" style="font-size: 10px; color: #6c6b66">Disclaimer</span><br>
+        boldbot.io is an independent project. It is not affiliated with, endorsed by or otherwise associated with
+        Liquity AG or the Liquity protocol. References to Liquity and BOLD serve solely to identify the protocol whose public on-chain
+        data is analysed. All information is provided for informational purposes only, without any warranty as to its accuracy or
+        completeness, and does not constitute financial, investment or legal advice.
+    </div>
+    <div class="pt-5 flex flex-col items-center gap-2.5" style="border-top: 1px solid rgba(255,255,255,.06)">
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            <span>Support the project:</span>
+            <span class="mono break-all px-2 py-0.5 rounded" style="background: rgba(255,255,255,.04); color: var(--ink-2)">0x33E0958B98C384c39CA6ccc799119e400a025354</span>
+            <button id="copyTip" class="w-6 h-6 grid place-items-center rounded hover:bg-white/10 transition" style="color: var(--ink-2)" title="Copy address" aria-label="Copy address"></button>
+        </div>
+        <div>Vibecoded with <span role="img" aria-label="love">❤️</span> by oordinal</div>
+    </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script>
+// data.boldbot.io (redirected to /console, see vercel.json). The latest release's copy, on the dataset branch: browsers cannot download
+// release files (no CORS on GitHub's redirect), raw GitHub allows it. The release workflow replaces the copy every Monday.
+const DATASET = 'https://raw.githubusercontent.com/oordinal/bold-redemption-dashboard/dataset/';
+const SRC = { db: DATASET + 'boldbot-latest.sqlite.gz', manifest: DATASET + 'MANIFEST.json', queries: DATASET + 'queries.json' };
+const SQLJS = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/';
+const SHOW = 500;   // rows drawn in the table; the CSV has them all
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 0) => v == null ? '–' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+const mb = b => `${(b / 1e6).toFixed(1)} MB`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let db = null, manifest = null, queries = [], last = null;
+
+// SQL colours: a small tokenizer paints a copy of the text behind the textarea
+const KW = new Set(('select from where and or not as on join left right inner outer cross natural using group by order having limit offset with recursive '
+    + 'union all intersect except distinct case when then else end in is null like glob regexp escape between asc desc exists cast over partition '
+    + 'window filter rows range preceding following current row unbounded collate true false insert into values update set delete create view table index').split(' '));
+const TOK = /(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:[^']|'')*'?)|("(?:[^"]|"")*"?|`[^`]*`?|\[[^\]]*\]?)|(\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)(?:(?=(\s*\())|)|([^\sA-Za-z0-9_]+)/gi;
+function paintSql() {
+    const v = $('sql').value;
+    const html = v.replace(TOK, (m, c, s, q, n, w, call, o) => {
+        const cls = c ? 'c' : s ? 's' : q ? 'q' : n ? 'n' : w ? (KW.has(w.toLowerCase()) ? 'k' : call ? 'f' : '') : 'o';
+        return cls ? `<span class="${cls}">${esc(m)}</span>` : esc(m);
+    });
+    $('sqlhl').innerHTML = html + (v.endsWith('\n') ? ' ' : '');
+    syncSql();
+}
+function syncSql() { $('sqlhl').scrollTop = $('sql').scrollTop; }
+function setSql(v) { $('sql').value = v; $('sql').scrollTop = 0; paintSql(); }
+
+// the release's facts, from its manifest (small); the database itself waits for the button
+(async () => {
+    try {
+        const res = await fetch(SRC.manifest, { cache: 'no-cache' });
+        if (res.status === 404) { $('loadNote').textContent = 'No release yet: the first is published on Monday 28 December 2026.'; return; }
+        manifest = await res.json();
+        const rc = manifest.row_counts, size = manifest.files.find(f => f.name.endsWith('.sqlite.gz'))?.bytes;
+        $('relName').textContent = manifest.release; $('relName2').textContent = manifest.release;
+        $('relAsOf').textContent = manifest.data.as_of.replace('T', ' ').replace('Z', ' UTC');
+        const fact = (label, value) => `<div><div class="kicker">${label}</div><div class="text-lg font-semibold mono mt-1">${value}</div></div>`;
+        $('relFacts').innerHTML = fact('Redemptions', fmt(rc.redemptions)) + fact('Trove operations', fmt(rc.trove_ops)) + fact('Batch events', fmt(rc.batch_events))
+            + fact('Deposit changes', fmt(rc.sp_deposit_updates)) + fact('Liquidations', fmt(rc.liquidations)) + fact('Pool purchases', fmt(rc.pool_events));
+        $('loadLabel').textContent = `Load the dataset${size ? ` (${mb(size)})` : ''}`;
+        $('loadNote').textContent = `${manifest.checks_against_the_site.length} checks against the site passed · code ${manifest.data.code_commit.slice(0, 7)}`;
+        $('load').disabled = false;
+    } catch (e) { $('loadNote').textContent = 'The release information could not be loaded.'; }
+})();
+
+$('load').addEventListener('click', async () => {
+    $('load').disabled = true; $('progress').classList.remove('hidden');
+    try {
+        const [SQL, bytes, q] = await Promise.all([initSqlJs({ locateFile: f => SQLJS + f }), download(SRC.db), fetch(SRC.queries).then(r => r.json())]);
+        $('progressText').textContent = 'Opening the database…';
+        db = new SQL.Database(bytes); queries = q;
+        openConsole(bytes.length);
+    } catch (e) {
+        $('progressText').innerHTML = `<span style="color: var(--bad)">The dataset could not be loaded: ${esc(e.message)}</span>`; $('load').disabled = false;
+    }
+});
+
+// fetch with progress, then gunzip in the browser
+async function download(url) {
+    const res = await fetch(url); if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length;
+        $('progressBar').style.width = total ? `${got / total * 100}%` : '60%';
+        $('progressText').textContent = `Downloading ${mb(got)}${total ? ` of ${mb(total)}` : ''}…`; }
+    $('progressText').textContent = 'Decompressing…';
+    const stream = new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function openConsole(size) {
+    $('intro').classList.add('hidden'); $('console').classList.remove('hidden');
+    $('dbInfo').textContent = `${mb(size)} in memory · data as of ${manifest.data.as_of.replace('T', ' ').replace('Z', ' UTC')}`;
+    // tables and views: curated views first, then the raw tables, then context
+    const objs = db.exec("SELECT name, type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name")[0].values;
+    const group = n => ['redemption_results', 'redemption_branches'].includes(n) ? 0 : ['meta', 'incidents'].includes(n) ? 2 : n === 'redemption_shown' || n === 'sync_state' ? 3 : 1;
+    const names = { 0: 'Curated views', 1: 'Raw tables', 2: 'Context', 3: 'Internal' };
+    let html = '', g = -1;
+    for (const [name, type] of objs.sort((a, b) => group(a[0]) - group(b[0]) || a[0].localeCompare(b[0]))) {
+        if (group(name) !== g) { g = group(name); html += `<div class="kicker px-2 pt-3 pb-1" style="font-size: 10px">${names[g]}</div>`; }
+        const n = db.exec(`SELECT COUNT(*) FROM "${name}"`)[0].values[0][0];
+        html += `<button class="side-item" data-t="${name}"><span class="mono truncate">${name}</span><span class="mono text-[11px]" style="color: var(--muted)">${fmt(n)}</span></button><div class="cols hidden" data-cols="${name}"></div>`;
+    }
+    $('schema').innerHTML = html;
+    $('examples').innerHTML = queries.map((q, i) => `<button class="ex" data-q="${i}"><div class="n mono">${q.name.slice(0, 2)}</div><div>${esc(q.title.replace(/\s*\((Redemptions|Branches|Methodology|Branch)[^)]*\)\.?$/, ''))}</div></button>`).join('');
+    setSql('-- The redemptions of the last 7 days of the release, newest first\nSELECT datetime(timestamp / 1000, \'unixepoch\') AS time, amount, branches, net_profit_usd, measured, distorted, exploit\nFROM redemption_results\nORDER BY timestamp DESC\nLIMIT 20;');
+    run();
+}
+
+$('schema').addEventListener('click', e => {
+    const b = e.target.closest('[data-t]'); if (!b) return;
+    const t = b.dataset.t, box = document.querySelector(`[data-cols="${t}"]`);
+    if (!box.innerHTML) box.innerHTML = db.exec(`PRAGMA table_info("${t}")`)[0].values.map(c => `<div><span class="mono">${esc(c[1])}</span><span class="mono">${esc(c[2] || '')}</span></div>`).join('');
+    box.classList.toggle('hidden'); b.classList.toggle('open');
+});
+$('schema').addEventListener('dblclick', e => { const b = e.target.closest('[data-t]'); if (!b) return; setSql(`SELECT *\nFROM "${b.dataset.t}"\nLIMIT 100;`); run(); });
+$('examples').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; setSql(queries[+b.dataset.q].sql.trim()); run(); $('sql').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+$('run').addEventListener('click', run);
+$('sql').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+    if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart; t.value = t.value.slice(0, s) + '    ' + t.value.slice(t.selectionEnd); t.selectionStart = t.selectionEnd = s + 4; paintSql(); }
+});
+$('sql').addEventListener('input', paintSql);
+$('sql').addEventListener('scroll', syncSql);
+
+function run() {
+    if (!db) return;
+    const t0 = performance.now();
+    try {
+        const res = db.exec($('sql').value);
+        const ms = performance.now() - t0, r = res.at(-1);
+        $('resultCard').classList.remove('hidden');
+        if (!r) { last = null; $('csv').disabled = true; $('result').innerHTML = '<p class="text-sm" style="color: var(--muted)">The statement ran and returned no rows.</p>'; $('resultInfo').textContent = ''; $('status').textContent = `${ms.toFixed(0)} ms`; return; }
+        last = r; $('csv').disabled = false;
+        const isNum = r.columns.map((_, i) => r.values.slice(0, 50).every(v => v[i] == null || typeof v[i] === 'number'));
+        const cell = (v, i) => v == null ? '<td style="color: var(--muted)">NULL</td>' : isNum[i] ? `<td class="num mono">${Number.isInteger(v) && Math.abs(v) > 1e11 ? v : fmt(v, Number.isInteger(v) ? 0 : 4)}</td>` : `<td class="mono" title="${esc(v)}">${esc(v)}</td>`;
+        $('result').innerHTML = `<div class="tbl"><table><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`
+            + r.values.slice(0, SHOW).map(row => `<tr>${row.map(cell).join('')}</tr>`).join('') + '</tbody></table></div>';
+        $('resultInfo').textContent = `${fmt(r.values.length)} row${r.values.length === 1 ? '' : 's'}${r.values.length > SHOW ? ` · showing the first ${SHOW}; the CSV has all` : ''}`;
+        $('status').textContent = `${ms.toFixed(0)} ms`;
+    } catch (e) {
+        last = null; $('csv').disabled = true; $('resultCard').classList.remove('hidden'); $('resultInfo').textContent = '';
+        $('result').innerHTML = `<p class="text-sm mono" style="color: var(--bad)">${esc(e.message)}</p>`; $('status').textContent = '';
+    }
+}
+
+// Tip address: copy icon that turns into a check mark once copied (as on the dashboard)
+const COPY_ICON = '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>';
+$('copyTip').innerHTML = COPY_ICON;
+$('copyTip').addEventListener('click', async () => {
+    const btn = $('copyTip');
+    try {
+        await navigator.clipboard.writeText('0x33E0958B98C384c39CA6ccc799119e400a025354');
+        btn.innerHTML = CHECK_ICON; btn.style.color = 'var(--good)'; btn.title = 'Copied';
+    } catch {
+        btn.title = 'Copy failed: select the address instead';
+    }
+    setTimeout(() => { btn.innerHTML = COPY_ICON; btn.style.color = 'var(--ink-2)'; btn.title = 'Copy address'; }, 1500);
+});
+
+$('csv').addEventListener('click', () => {
+    if (!last) return;
+    const q = v => v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+    const text = [last.columns.map(q).join(','), ...last.values.map(r => r.map(q).join(','))].join('\n');
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: `boldbot-query-${manifest.release}.csv` });
+    a.click(); URL.revokeObjectURL(a.href);
+});
+</script>
+</body>
+</html>

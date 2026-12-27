@@ -7,13 +7,11 @@
   <linearGradient id="gHead" x1="20" y1="20" x2="180" y2="200" gradientUnits="userSpaceOnUse">
     <stop offset="0" stop-color="#46e3f2"/><stop offset="1" stop-color="#2d6bff"/>
   </linearGradient>
-  <linearGradient id="gWord" x1="636.0" y1="46" x2="1137.7" y2="186.0" gradientUnits="userSpaceOnUse">
+  <linearGradient id="gWord" x1="380.49" y1="138.0" x2="875.02" y2="0.0" gradientUnits="userSpaceOnUse">
     <stop offset="0" stop-color="#2d7bff"/><stop offset="1" stop-color="#46e3f2"/>
   </linearGradient>
   
-  <mask id="wm" maskUnits="userSpaceOnUse" x="-100" y="-100" width="3000" height="1000">
-    <g transform="translate(250 186.0) scale(1.0144927536231885 -1.0144927536231885)" fill="#fff"><polygon points="0,50.0 22,50.0 22,125 0,138"/><rect x="0" y="0" width="102" height="100" rx="40"/><rect x="117" y="0" width="102" height="100" rx="40"/><polygon points="234,0 256,0 256,125 234,138"/><rect x="271" y="0" width="102" height="100" rx="40"/><polygon points="351,50.0 373,50.0 373,138 351,125"/><polygon points="388,50.0 410,50.0 410,125 388,138"/><rect x="388" y="0" width="102" height="100" rx="40"/><rect x="505" y="0" width="102" height="100" rx="40"/><polygon points="636,0 658,0 658,111 636,124"/><rect x="622" y="78" width="62" height="22"/><polygon points="736,0 758,0 758,87 736,100"/><rect x="773" y="0" width="102" height="100" rx="40"/></g><g transform="translate(250 186.0) scale(1.0144927536231885 -1.0144927536231885)" fill="#000"><rect x="22" y="22" width="58" height="56" rx="17"/><rect x="139" y="22" width="58" height="56" rx="17"/><rect x="293" y="22" width="58" height="56" rx="17"/><rect x="410" y="22" width="58" height="56" rx="17"/><rect x="527" y="22" width="58" height="56" rx="17"/><rect x="795" y="22" width="58" height="56" rx="17"/></g>
-  </mask>
+  
 </defs>
 
 <g transform="translate(0 0) scale(1.0)">
@@ -28,7 +26,10 @@
   <circle cx="78" cy="128" r="9.5" fill="url(#eyeCore)"/>
   <circle cx="122" cy="128" r="9.5" fill="url(#eyeCore)"/>
 </g>
-<rect x="240" y="-50" width="396.01" height="400" fill="#f3f6fa" mask="url(#wm)"/>
-<rect x="636.01" y="-50" width="511.67" height="400" fill="url(#gWord)" mask="url(#wm)"/>
+<!-- the wordmark as plain filled shapes, each bowl one path with its hole (even-odd), so phones draw it sharp; "bold" light, "bot.io" in the gradient -->
+<g transform="translate(250 186.0) scale(1.0144927536231885 -1.0144927536231885)" fill-rule="evenodd">
+  <g fill="#f3f6fa"><polygon points="0,50.0 22,50.0 22,125 0,138"/><path d="M40,0H62A40,40 0 0 1 102,40V60A40,40 0 0 1 62,100H40A40,40 0 0 1 0,60V40A40,40 0 0 1 40,0ZM39,22H63A17,17 0 0 1 80,39V61A17,17 0 0 1 63,78H39A17,17 0 0 1 22,61V39A17,17 0 0 1 39,22Z"/><path d="M157,0H179A40,40 0 0 1 219,40V60A40,40 0 0 1 179,100H157A40,40 0 0 1 117,60V40A40,40 0 0 1 157,0ZM156,22H180A17,17 0 0 1 197,39V61A17,17 0 0 1 180,78H156A17,17 0 0 1 139,61V39A17,17 0 0 1 156,22Z"/><polygon points="234,0 256,0 256,125 234,138"/><path d="M311,0H333A40,40 0 0 1 373,40V60A40,40 0 0 1 333,100H311A40,40 0 0 1 271,60V40A40,40 0 0 1 311,0ZM310,22H334A17,17 0 0 1 351,39V61A17,17 0 0 1 334,78H310A17,17 0 0 1 293,61V39A17,17 0 0 1 310,22Z"/><polygon points="351,50.0 373,50.0 373,138 351,125"/></g>
+  <g fill="url(#gWord)"><polygon points="388,50.0 410,50.0 410,125 388,138"/><path d="M428,0H450A40,40 0 0 1 490,40V60A40,40 0 0 1 450,100H428A40,40 0 0 1 388,60V40A40,40 0 0 1 428,0ZM427,22H451A17,17 0 0 1 468,39V61A17,17 0 0 1 451,78H427A17,17 0 0 1 410,61V39A17,17 0 0 1 427,22Z"/><path d="M545,0H567A40,40 0 0 1 607,40V60A40,40 0 0 1 567,100H545A40,40 0 0 1 505,60V40A40,40 0 0 1 545,0ZM544,22H568A17,17 0 0 1 585,39V61A17,17 0 0 1 568,78H544A17,17 0 0 1 527,61V39A17,17 0 0 1 544,22Z"/><polygon points="636,0 658,0 658,111 636,124"/><rect x="622" y="78" width="62" height="22"/><polygon points="736,0 758,0 758,87 736,100"/><path d="M813,0H835A40,40 0 0 1 875,40V60A40,40 0 0 1 835,100H813A40,40 0 0 1 773,60V40A40,40 0 0 1 813,0ZM812,22H836A17,17 0 0 1 853,39V61A17,17 0 0 1 836,78H812A17,17 0 0 1 795,61V39A17,17 0 0 1 812,22Z"/></g>
+</g>
 <circle cx="970.29" cy="174.84" r="11.16" fill="#3fd8f0"/>
 </svg>

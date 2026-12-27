@@ -30,6 +30,14 @@ every figure comes from and how it is produced, and describes the dataset behind
 - **Verifiable.** The data is published with the queries that reproduce the site's figures, together with their expected results, so
   that any figure can be recomputed independently.
 
+## Source code and contact
+
+The code of the site, the data pipeline, the weekly release and this documentation is open source, in one repository:
+[github.com/oordinal/bold-redemption-dashboard](https://github.com/oordinal/bold-redemption-dashboard). Questions, corrections
+and suggestions are welcome: open an [issue on GitHub](https://github.com/oordinal/bold-redemption-dashboard/issues), write to
+[oordinal@proton.me](mailto:oordinal@proton.me) or send a message on Discord to
+[oordinal](https://discord.com/users/752209120488325220).
+
 ## Licence
 
 The data is published under [CC BY 4.0](licence.md); the queries and scripts under the MIT licence.

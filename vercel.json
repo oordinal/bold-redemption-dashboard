@@ -6,10 +6,19 @@
   "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':(exclude)documentation'",
   "git": {
     "deploymentEnabled": {
-      "data": false
+      "data": false,
+      "dataset": false
     }
   },
   "outputDirectory": "public",
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "data.boldbot.io" }],
+      "destination": "/console",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/data/:path*",
@@ -38,6 +47,10 @@
     {
       "source": "/m",
       "destination": "/m.html"
+    },
+    {
+      "source": "/console",
+      "destination": "/console.html"
     }
   ],
   "trailingSlash": false

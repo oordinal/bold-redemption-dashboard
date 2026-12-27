@@ -2,6 +2,10 @@ site_name: Data and documentation
 site_description: The data behind boldbot.io, the Liquity V2 redemption tracker and trove explorer, and how every figure is made from it.
 site_url: https://docs.boldbot.io/
 copyright: Data under CC BY 4.0 · code under the MIT licence · boldbot.io
+# the repository in the header (top right); no "edit this page" links
+repo_url: https://github.com/oordinal/bold-redemption-dashboard
+repo_name: oordinal/bold-redemption-dashboard
+edit_uri: ""
 
 theme:
   name: material
@@ -37,6 +41,17 @@ hooks:
 extra:
   code_repo: https://github.com/oordinal/bold-redemption-dashboard
   code_path: ..
+  # icons in the footer: the repository, the contact address and Discord
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/oordinal/bold-redemption-dashboard
+      name: Source code on GitHub
+    - icon: fontawesome/solid/envelope
+      link: mailto:oordinal@proton.me
+      name: Contact (oordinal@proton.me)
+    - icon: fontawesome/brands/discord
+      link: https://discord.com/users/752209120488325220
+      name: Discord (oordinal)
 
 markdown_extensions:
   - admonition
