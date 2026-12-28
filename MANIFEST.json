@@ -1,0 +1,691 @@
+{
+ "release": "2026-12-28",
+ "schema_version": "1.0",
+ "data": {
+  "schema_version": "1.0",
+  "release": "2026-12-28",
+  "as_of_ms": 1798433450874,
+  "as_of": "2026-12-28T04:50:50Z",
+  "snapshot_block": 26726545,
+  "last_block": "26726544",
+  "first_redemption": "2025-05-19T10:52:59Z",
+  "last_redemption": "2026-12-17T14:55:11Z",
+  "code_commit": "0153cdae5272872d5b8c57a61356d514b0493df2",
+  "licence": "CC BY 4.0 (data), MIT (queries and scripts)",
+  "source": "https://boldbot.io",
+  "documentation": "https://docs.boldbot.io"
+ },
+ "row_counts": {
+  "addresses": 236,
+  "batch_events": 6415,
+  "branch_samples": 10194,
+  "incidents": 96,
+  "liquidations": 72,
+  "meta": 12,
+  "pool_events": 24537,
+  "redemption_events": 9751,
+  "redemption_troves": 10147,
+  "redemptions": 3140,
+  "sp_deposit_updates": 45671,
+  "sync_state": 40,
+  "trove_ops": 11094,
+  "redemption_branches": 9751,
+  "redemption_results": 3140
+ },
+ "excluded_from_profit_figures": {
+  "exploit_redemptions": 96
+ },
+ "checks_against_the_site": [
+  "03 net_profit_usd: release 85852.57 vs site 85852.57104161714",
+  "03 gross_profit_usd: release 214224.1 vs site 214224.10035811813",
+  "03 gas_usd: release 8501.64 vs site 8501.63539406999",
+  "03 builder_payments_usd: release 119878.18 vs site 119878.17651813512",
+  "03 redemptions: release 3044 vs site 3044",
+  "04 avg_discount_pct: release 0.2119974191132055 vs site 0.2119974191132055",
+  "04 avg_oracle_gap_pct: release 0.9714324302325286 vs site 0.9714324302325286",
+  "04 avg_fee_pct: release 1.7942581928982186 vs site 1.7942581928982186",
+  "05 discount_usd: release 114500.67 vs site 114500.6680694512",
+  "05 fee_usd: release 475180.53 vs site 475180.52588669263",
+  "05 estimated_gross_usd: release 158595.76 vs site 158595.7604008077",
+  "05 measured_gross_usd: release 100879.77 vs site 100879.76999927934",
+  "05 builder_payments_usd: release 50771.77 vs site 50771.76649957571",
+  "05 gas_usd: release 6120.03 vs site 6120.033530805508",
+  "05 net_profit_usd: release 43987.97 vs site 43987.96996889811",
+  "rows redemption_results = redemptions: release 3140 vs site 3140"
+ ],
+ "reference_queries": {
+  "01_bold_redeemed_by_period": [
+   {
+    "period": "24 hours",
+    "redemptions": 0,
+    "bold_redeemed": 0.0,
+    "senders": 0
+   },
+   {
+    "period": "7 days",
+    "redemptions": 0,
+    "bold_redeemed": 0.0,
+    "senders": 0
+   },
+   {
+    "period": "30 days",
+    "redemptions": 11,
+    "bold_redeemed": 422805.87,
+    "senders": 9
+   },
+   {
+    "period": "90 days",
+    "redemptions": 1169,
+    "bold_redeemed": 24000476.35,
+    "senders": 101
+   },
+   {
+    "period": "180 days",
+    "redemptions": 1619,
+    "bold_redeemed": 31402302.18,
+    "senders": 117
+   },
+   {
+    "period": "all time",
+    "redemptions": 3140,
+    "bold_redeemed": 63432972.21,
+    "senders": 163
+   }
+  ],
+  "02_weekly_redeemed_and_net_profit": [
+   {
+    "week_monday": "2025-05-19",
+    "bold_redeemed": 101980.21,
+    "net_profit_usd": 138.47
+   },
+   {
+    "week_monday": "2025-05-26",
+    "bold_redeemed": 175518.43,
+    "net_profit_usd": 66.19
+   },
+   {
+    "week_monday": "2025-06-02",
+    "bold_redeemed": 1983616.73,
+    "net_profit_usd": 650.98
+   },
+   {
+    "week_monday": "2025-06-09",
+    "bold_redeemed": 2081796.08,
+    "net_profit_usd": 840.91
+   },
+   {
+    "week_monday": "2025-06-16",
+    "bold_redeemed": 789235.38,
+    "net_profit_usd": 671.42
+   },
+   {
+    "week_monday": "2025-06-23",
+    "bold_redeemed": 225290.97,
+    "net_profit_usd": 180.27
+   },
+   {
+    "week_monday": "2025-06-30",
+    "bold_redeemed": 146221.62,
+    "net_profit_usd": 198.81
+   },
+   {
+    "week_monday": "2025-07-07",
+    "bold_redeemed": 252569.96,
+    "net_profit_usd": 515.74
+   },
+   {
+    "week_monday": "2025-07-14",
+    "bold_redeemed": 1444708.45,
+    "net_profit_usd": 847.07
+   },
+   {
+    "week_monday": "2025-07-21",
+    "bold_redeemed": 899095.64,
+    "net_profit_usd": 542.09
+   },
+   {
+    "week_monday": "2025-07-28",
+    "bold_redeemed": 573504.13,
+    "net_profit_usd": 250.71
+   },
+   {
+    "week_monday": "2025-08-04",
+    "bold_redeemed": 1443441.18,
+    "net_profit_usd": 1803.54
+   },
+   {
+    "week_monday": "2025-08-11",
+    "bold_redeemed": 1272744.1,
+    "net_profit_usd": 1410.44
+   },
+   {
+    "week_monday": "2025-08-18",
+    "bold_redeemed": 1252659.44,
+    "net_profit_usd": 1280.33
+   },
+   {
+    "week_monday": "2025-08-25",
+    "bold_redeemed": 1178272.63,
+    "net_profit_usd": 697.29
+   },
+   {
+    "week_monday": "2025-09-01",
+    "bold_redeemed": 1037194.85,
+    "net_profit_usd": 538.51
+   },
+   {
+    "week_monday": "2025-09-08",
+    "bold_redeemed": 705292.86,
+    "net_profit_usd": 701.26
+   },
+   {
+    "week_monday": "2025-09-15",
+    "bold_redeemed": 146395.94,
+    "net_profit_usd": 70.36
+   },
+   {
+    "week_monday": "2025-09-22",
+    "bold_redeemed": 348851.21,
+    "net_profit_usd": 239.2
+   },
+   {
+    "week_monday": "2025-09-29",
+    "bold_redeemed": 645492.22,
+    "net_profit_usd": 345.84
+   },
+   {
+    "week_monday": "2025-10-06",
+    "bold_redeemed": 265544.76,
+    "net_profit_usd": 224.8
+   },
+   {
+    "week_monday": "2025-10-13",
+    "bold_redeemed": 248951.23,
+    "net_profit_usd": 257.35
+   },
+   {
+    "week_monday": "2025-10-20",
+    "bold_redeemed": 273510.97,
+    "net_profit_usd": 345.7
+   },
+   {
+    "week_monday": "2025-11-03",
+    "bold_redeemed": 24185.4,
+    "net_profit_usd": 20.05
+   },
+   {
+    "week_monday": "2025-11-10",
+    "bold_redeemed": 139273.77,
+    "net_profit_usd": 107.27
+   },
+   {
+    "week_monday": "2025-11-17",
+    "bold_redeemed": 265200.64,
+    "net_profit_usd": 166.63
+   },
+   {
+    "week_monday": "2025-11-24",
+    "bold_redeemed": 663106.06,
+    "net_profit_usd": 578.14
+   },
+   {
+    "week_monday": "2025-12-01",
+    "bold_redeemed": 1286144.01,
+    "net_profit_usd": 1258.56
+   },
+   {
+    "week_monday": "2025-12-08",
+    "bold_redeemed": 1418800.62,
+    "net_profit_usd": 921.33
+   },
+   {
+    "week_monday": "2025-12-15",
+    "bold_redeemed": 941490.09,
+    "net_profit_usd": 749.91
+   },
+   {
+    "week_monday": "2025-12-22",
+    "bold_redeemed": 323595.5,
+    "net_profit_usd": 326.63
+   },
+   {
+    "week_monday": "2025-12-29",
+    "bold_redeemed": 337418.5,
+    "net_profit_usd": 308.82
+   },
+   {
+    "week_monday": "2026-01-05",
+    "bold_redeemed": 160509.83,
+    "net_profit_usd": 138.87
+   },
+   {
+    "week_monday": "2026-01-12",
+    "bold_redeemed": 386119.54,
+    "net_profit_usd": 1525.66
+   },
+   {
+    "week_monday": "2026-01-19",
+    "bold_redeemed": 71546.46,
+    "net_profit_usd": 281.02
+   },
+   {
+    "week_monday": "2026-01-26",
+    "bold_redeemed": 489361.72,
+    "net_profit_usd": 381.41
+   },
+   {
+    "week_monday": "2026-02-02",
+    "bold_redeemed": 1088089.34,
+    "net_profit_usd": 1962.1
+   },
+   {
+    "week_monday": "2026-02-09",
+    "bold_redeemed": 178308.82,
+    "net_profit_usd": 63.74
+   },
+   {
+    "week_monday": "2026-02-23",
+    "bold_redeemed": 181173.83,
+    "net_profit_usd": 156.9
+   },
+   {
+    "week_monday": "2026-03-02",
+    "bold_redeemed": 19905.08,
+    "net_profit_usd": 11.84
+   },
+   {
+    "week_monday": "2026-03-09",
+    "bold_redeemed": 171285.14,
+    "net_profit_usd": 716.13
+   },
+   {
+    "week_monday": "2026-03-23",
+    "bold_redeemed": 684785.73,
+    "net_profit_usd": 995.04
+   },
+   {
+    "week_monday": "2026-03-30",
+    "bold_redeemed": 251292.57,
+    "net_profit_usd": 247.66
+   },
+   {
+    "week_monday": "2026-04-06",
+    "bold_redeemed": 189013.95,
+    "net_profit_usd": 383.74
+   },
+   {
+    "week_monday": "2026-04-13",
+    "bold_redeemed": 53564.88,
+    "net_profit_usd": 44.24
+   },
+   {
+    "week_monday": "2026-04-20",
+    "bold_redeemed": 440360.81,
+    "net_profit_usd": 391.24
+   },
+   {
+    "week_monday": "2026-04-27",
+    "bold_redeemed": 369896.65,
+    "net_profit_usd": 347.61
+   },
+   {
+    "week_monday": "2026-05-04",
+    "bold_redeemed": 166610.22,
+    "net_profit_usd": 129.2
+   },
+   {
+    "week_monday": "2026-05-11",
+    "bold_redeemed": 72486.3,
+    "net_profit_usd": 46.5
+   },
+   {
+    "week_monday": "2026-06-01",
+    "bold_redeemed": 1364983.3,
+    "net_profit_usd": 4610.35
+   },
+   {
+    "week_monday": "2026-06-08",
+    "bold_redeemed": 529699.47,
+    "net_profit_usd": 353.84
+   },
+   {
+    "week_monday": "2026-06-15",
+    "bold_redeemed": 914971.02,
+    "net_profit_usd": 679.34
+   },
+   {
+    "week_monday": "2026-06-22",
+    "bold_redeemed": 1004236.65,
+    "net_profit_usd": 1281.34
+   },
+   {
+    "week_monday": "2026-06-29",
+    "bold_redeemed": 672797.63,
+    "net_profit_usd": 481.44
+   },
+   {
+    "week_monday": "2026-07-06",
+    "bold_redeemed": 520345.41,
+    "net_profit_usd": 857.27
+   },
+   {
+    "week_monday": "2026-07-13",
+    "bold_redeemed": 162223.4,
+    "net_profit_usd": 196.43
+   },
+   {
+    "week_monday": "2026-07-20",
+    "bold_redeemed": 28467.16,
+    "net_profit_usd": 2.83
+   },
+   {
+    "week_monday": "2026-07-27",
+    "bold_redeemed": 49861.87,
+    "net_profit_usd": 39.47
+   },
+   {
+    "week_monday": "2026-08-10",
+    "bold_redeemed": 20709.03,
+    "net_profit_usd": 11.39
+   },
+   {
+    "week_monday": "2026-08-17",
+    "bold_redeemed": 1257596.33,
+    "net_profit_usd": 4470.45
+   },
+   {
+    "week_monday": "2026-08-24",
+    "bold_redeemed": 26505.89,
+    "net_profit_usd": 15.88
+   },
+   {
+    "week_monday": "2026-08-31",
+    "bold_redeemed": 107165.23,
+    "net_profit_usd": 44.64
+   },
+   {
+    "week_monday": "2026-09-07",
+    "bold_redeemed": 766942.52,
+    "net_profit_usd": 475.22
+   },
+   {
+    "week_monday": "2026-09-14",
+    "bold_redeemed": 2079288.58,
+    "net_profit_usd": 817.46
+   },
+   {
+    "week_monday": "2026-09-21",
+    "bold_redeemed": 1691605.66,
+    "net_profit_usd": 591.05
+   },
+   {
+    "week_monday": "2026-09-28",
+    "bold_redeemed": 1510403.93,
+    "net_profit_usd": 364.42
+   },
+   {
+    "week_monday": "2026-10-05",
+    "bold_redeemed": 1790936.57,
+    "net_profit_usd": 222.02
+   },
+   {
+    "week_monday": "2026-10-12",
+    "bold_redeemed": 2200487.75,
+    "net_profit_usd": 362.23
+   },
+   {
+    "week_monday": "2026-10-19",
+    "bold_redeemed": 1898609.47,
+    "net_profit_usd": 325.27
+   },
+   {
+    "week_monday": "2026-10-26",
+    "bold_redeemed": 7672374.98,
+    "net_profit_usd": 42070.58
+   },
+   {
+    "week_monday": "2026-11-02",
+    "bold_redeemed": 1676443.93,
+    "net_profit_usd": 486.37
+   },
+   {
+    "week_monday": "2026-11-09",
+    "bold_redeemed": 2413737.13,
+    "net_profit_usd": 728.59
+   },
+   {
+    "week_monday": "2026-11-16",
+    "bold_redeemed": 4021164.98,
+    "net_profit_usd": 464.38
+   },
+   {
+    "week_monday": "2026-11-23",
+    "bold_redeemed": 858611.27,
+    "net_profit_usd": 396.84
+   },
+   {
+    "week_monday": "2026-11-30",
+    "bold_redeemed": 318077.32,
+    "net_profit_usd": 423.72
+   },
+   {
+    "week_monday": "2026-12-14",
+    "bold_redeemed": 9311.3,
+    "net_profit_usd": 2.28
+   }
+  ],
+  "03_redeemers_profit": [
+   {
+    "redemptions": 3044,
+    "net_profit_usd": 85852.57,
+    "gross_profit_usd": 214224.1,
+    "gas_usd": 8501.64,
+    "builder_payments_usd": 119878.18
+   }
+  ],
+  "04_average_discount_gap_fee": [
+   {
+    "avg_discount_pct": 0.2119974191132055,
+    "avg_oracle_gap_pct": 0.9714324302325286,
+    "avg_fee_pct": 1.7942581928982186
+   }
+  ],
+  "05_profit_breakdown": [
+   {
+    "bold_redeemed": 54010406.61,
+    "oracle_gap_usd": 519275.62,
+    "discount_usd": 114500.67,
+    "fee_usd": 475180.53,
+    "estimated_gross_usd": 158595.76,
+    "onchain_vs_exchange_usd": -57715.99,
+    "measured_gross_usd": 100879.77,
+    "builder_payments_usd": 50771.77,
+    "gas_usd": 6120.03,
+    "net_profit_usd": 43987.97,
+    "net_per_10k_bold": 8.14
+   }
+  ],
+  "06_branch_share_30_days": [
+   {
+    "branch": "WETH",
+    "redemptions": 11,
+    "bold_redeemed": 177723.06,
+    "share_pct": 42.03
+   },
+   {
+    "branch": "wstETH",
+    "redemptions": 11,
+    "bold_redeemed": 155686.58,
+    "share_pct": 36.82
+   },
+   {
+    "branch": "rETH",
+    "redemptions": 11,
+    "bold_redeemed": 89396.23,
+    "share_pct": 21.14
+   }
+  ],
+  "07_bold_sources": [
+   {
+    "source": "Curve",
+    "bold": 42047406.66,
+    "share_pct": 66.29
+   },
+   {
+    "source": "Uniswap v4",
+    "bold": 11230933.69,
+    "share_pct": 17.71
+   },
+   {
+    "source": "sBOLD vault (exploit)",
+    "bold": 3167342.94,
+    "share_pct": 4.99
+   },
+   {
+    "source": "Aero",
+    "bold": 2556583.94,
+    "share_pct": 4.03
+   },
+   {
+    "source": "Uniswap v3",
+    "bold": 2492459.51,
+    "share_pct": 3.93
+   },
+   {
+    "source": "Other venues",
+    "bold": 1818714.81,
+    "share_pct": 2.87
+   },
+   {
+    "source": "Already held",
+    "bold": 119530.66,
+    "share_pct": 0.19
+   }
+  ],
+  "08_batch_managed": [
+   {
+    "bold_redeemed_from_troves": 63432972.21,
+    "bold_from_batched_troves": 6050259.65,
+    "bold_share_pct": 9.54,
+    "troves_hit": 427,
+    "batched_troves_hit": 105,
+    "trove_share_pct": 24.59
+   }
+  ],
+  "10_pool_volume": [
+   {
+    "pool": "curve",
+    "purchases": 11299,
+    "bold_bought": 185353819.2,
+    "bold_for_redemptions": 42047406.66,
+    "share_for_redemptions_pct": 22.68
+   },
+   {
+    "pool": "uni_v4",
+    "purchases": 4448,
+    "bold_bought": 59162156.92,
+    "bold_for_redemptions": 11230933.69,
+    "share_for_redemptions_pct": 18.98
+   },
+   {
+    "pool": "uni_v3",
+    "purchases": 4808,
+    "bold_bought": 21482213.2,
+    "bold_for_redemptions": 2492459.51,
+    "share_for_redemptions_pct": 11.6
+   },
+   {
+    "pool": "aero",
+    "purchases": 1160,
+    "bold_bought": 12213892.35,
+    "bold_for_redemptions": 2556583.94,
+    "share_for_redemptions_pct": 20.93
+   }
+  ],
+  "11_branches_now": [
+   {
+    "branch": "wstETH",
+    "debt_bold": 10560385.0,
+    "pool_bold": 4680778.0,
+    "pool_coverage_pct": 44.3,
+    "collateral_ratio_pct": 258.1,
+    "average_rate_pct": 1.369,
+    "share_of_next_redemption_pct": 86.8
+   },
+   {
+    "branch": "WETH",
+    "debt_bold": 5156037.0,
+    "pool_bold": 4629259.0,
+    "pool_coverage_pct": 89.8,
+    "collateral_ratio_pct": 197.9,
+    "average_rate_pct": 1.601,
+    "share_of_next_redemption_pct": 7.8
+   },
+   {
+    "branch": "rETH",
+    "debt_bold": 3757223.0,
+    "pool_bold": 3386030.0,
+    "pool_coverage_pct": 90.1,
+    "collateral_ratio_pct": 267.8,
+    "average_rate_pct": 2.726,
+    "share_of_next_redemption_pct": 5.5
+   }
+  ],
+  "13_liquidations": [
+   {
+    "branch": "WETH",
+    "liquidations": 7,
+    "debt_absorbed_bold": 7121745.33,
+    "collateral_to_pool": 5566.57873,
+    "debt_redistributed_bold": 0.0,
+    "with_just_in_time_deposits": 3,
+    "just_in_time_bold_used": 607933.59
+   },
+   {
+    "branch": "rETH",
+    "liquidations": 1,
+    "debt_absorbed_bold": 28497.27,
+    "collateral_to_pool": 20.430315,
+    "debt_redistributed_bold": 0.0,
+    "with_just_in_time_deposits": 0,
+    "just_in_time_bold_used": 0.0
+   },
+   {
+    "branch": "wstETH",
+    "liquidations": 1,
+    "debt_absorbed_bold": 108678.97,
+    "collateral_to_pool": 60.979801,
+    "debt_redistributed_bold": 0.0,
+    "with_just_in_time_deposits": 0,
+    "just_in_time_bold_used": 0.0
+   }
+  ]
+ },
+ "files": [
+  {
+   "name": "boldbot-2026-12-28.sqlite.gz",
+   "bytes": 10293089,
+   "sha256": "87764bc579ed14a0e86f10bff8ef141ff3208c4da4cd212f1496b6b95b506eeb"
+  },
+  {
+   "name": "boldbot-2026-12-28-parquet.zip",
+   "bytes": 7526284,
+   "sha256": "fa49b75bb17bcef5771b5b1715719df9b79a0fac63c848d423c41dde6e57c1b4"
+  },
+  {
+   "name": "boldbot-2026-12-28-csv.zip",
+   "bytes": 8599316,
+   "sha256": "73beee5ee3753d9c5c053e1bf7fa58f27df40cec670746f565cf511d970aede8"
+  },
+  {
+   "name": "boldbot-2026-12-28-snapshots.zip",
+   "bytes": 37256,
+   "sha256": "9ec360ff5b34a70841e45921732ff472e17cd93b19b428c45238c751c340aeea"
+  },
+  {
+   "name": "boldbot-2026-12-28-queries.zip",
+   "bytes": 12147,
+   "sha256": "237bdda195e756150acd426181348f54090c83c55fce3d32c6fa39d0ec0913ba"
+  }
+ ]
+}
